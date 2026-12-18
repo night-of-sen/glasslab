@@ -1,0 +1,114 @@
+{
+  "schemaVersion": "2.0.0",
+  "id": "rayneo-x3",
+  "name": "RayNeo X3 Pro / X-Series",
+  "nameZh": "雷鸟 RayNeo X3 Pro / X 系列",
+  "vendor": "RayNeo (TCL)",
+  "region": "china-first",
+  "lastVerified": "2026-12-17",
+  "summaryEn": "Standalone Android 12 full-color binocular waveguide AR glasses with Android ARDK & Unity OpenXR support.",
+  "summaryZh": "一体式 Android 12 全彩双目波导 AR 眼镜，支持原生 Android ARDK 与 Unity OpenXR 开发，通过 ADB 侧载部署。",
+  "category": "binocular-color-ar",
+  "runtimeMode": "native-unity-android",
+  "tier": "v1-full",
+  "display": {
+    "width": 1280,
+    "height": 480,
+    "orientation": "landscape",
+    "colorModel": "full-color",
+    "sbsMode": "dual-sbs",
+    "safeMarginPercent": 6,
+    "notes": "Binocular dual-display Android 12 stack (640x480 per eye logical fusion via MirrorContainerView / BaseMirrorActivity)."
+  },
+  "optical": {
+    "waveguide": true,
+    "blendMode": "screen",
+    "blackIsTransparent": true,
+    "fovDiagonalDeg": 25,
+    "colorDepthBits": 8,
+    "maxAplPercent": 40,
+    "minFontArcmin": 22,
+    "opticalConstraints": [
+      "Binocular display requires duplicating/mirroring UI across left & right eye via RayNeo MirrorContainerView or Unity stereo camera.",
+      "Keep pure black (#000000) background for optical see-through and keep APL <= 40% to control thermals & waveguide glare.",
+      "Temple touchpad uses discrete swipe/tap focus management (FocusHolder / TempleAction) rather than free 2D touch."
+    ],
+    "ambientOpacity": {
+      "darkRoom": 0.95,
+      "office": 0.8,
+      "brightOutdoor": 0.52,
+      "nightStreet": 0.88
+    }
+  },
+  "visualAssetBudgets": {
+    "supports3D": true,
+    "maxSceneTriangles": 60000,
+    "maxSingleAssetTriangles": 15000,
+    "maxDrawCalls": 50,
+    "maxMaterialsPerAsset": 3,
+    "maxBonesPerMesh": 32,
+    "maxTextureDimensionPx": 1024,
+    "requirePowerOfTwoTextures": true,
+    "preferredTextureCompression": ["ASTC_6x6", "ETC2"],
+    "maxAssetFileSizeKB": 4096,
+    "maxVramBudgetMB": 128,
+    "allowRealtimeShadows": false
+  },
+  "nativeSdk": {
+    "platform": "android-rayneo",
+    "sdkName": "RayNeo ARDK (Android Native & Unity OpenXR) / RayNeo iO SDK",
+    "recommendedEngines": ["Android Studio (Kotlin/Java + BaseMirrorActivity)", "Unity 2022.3 LTS (OpenXR + RayNeo ARDK)"],
+    "graphicsApis": ["OpenGLES3", "Vulkan"],
+    "requiredAbi": ["arm64-v8a"],
+    "minAndroidApi": 31,
+    "requiredUnityPackages": ["com.unity.xr.openxr", "com.unity.xr.rayneo.openxr"],
+    "requiredAndroidFeatures": ["android.hardware.bluetooth_le"],
+    "officialSimulator": "RayNeo Emulator (Lite / Studio on Windows & macOS)",
+    "deployCommand": "adb install -r build/rayneo-app.apk"
+  },
+  "budgets": {
+    "maxBrightPixelRatio": 0.4,
+    "targetFps": 60
+  },
+  "input": {
+    "primary": ["temple-tap", "ring"],
+    "hoverSupported": false,
+    "passwordEntryAllowed": false,
+    "keyMap": {
+      "select": "Enter",
+      "back": "Escape",
+      "next": "ArrowRight",
+      "prev": "ArrowLeft"
+    }
+  },
+  "permissions": {
+    "camera": "allowed",
+    "microphone": "allowed",
+    "webMcpSupported": false,
+    "webXrRequired": false
+  },
+  "auditRules": [
+    {
+      "id": "rayneo-bright-ratio",
+      "severity": "fail",
+      "check": "bright-pixel-ratio",
+      "description": "Use #000000 transparent background and keep waveguide APL <= 40%."
+    },
+    {
+      "id": "rayneo-no-password",
+      "severity": "fail",
+      "check": "no-password-input",
+      "description": "Avoid on-glasses password entry; authenticate via companion app or OAuth device flow."
+    }
+  ],
+  "officialDocs": [
+    {
+      "title": "RayNeo Open Platform (RayNeo Park)",
+      "url": "https://open.rayneo.com/"
+    },
+    {
+      "title": "RayNeo X-Series Android SDK Docs",
+      "url": "https://rayneo-en.gitbook.io/rayneo-devdoc/x-series/android-sdk"
+    }
+  ]
+}

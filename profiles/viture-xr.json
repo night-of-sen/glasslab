@@ -1,0 +1,106 @@
+{
+  "schemaVersion": "2.0.0",
+  "id": "viture-xr",
+  "name": "VITURE Pro / Luma XR + Neckband",
+  "nameZh": "VITURE Pro / Luma XR + 颈环",
+  "vendor": "VITURE",
+  "region": "global",
+  "lastVerified": "2026-12-17",
+  "summaryEn": "Micro-OLED tethered XR glasses with official Unity XR SDK (6DoF + Hand Tracking on Neckband) and cross-platform IMU SDK.",
+  "summaryZh": "分体式 Micro-OLED XR 眼镜，支持官方 Unity XR SDK（颈环 6DoF 与手势追踪）及跨平台 IMU SDK（Android/Win/macOS/Linux）。",
+  "category": "tethered-sbs",
+  "runtimeMode": "native-unity-android",
+  "tier": "v1-full",
+  "display": {
+    "width": 3840,
+    "height": 1080,
+    "orientation": "landscape",
+    "colorModel": "full-color",
+    "sbsMode": "full-sbs",
+    "safeMarginPercent": 5,
+    "notes": "1920x1080 per eye (3840x1080 Full-SBS 3D mode). Official Unity SDK recommends URP with Cast Shadows disabled."
+  },
+  "optical": {
+    "waveguide": false,
+    "blendMode": "normal",
+    "blackIsTransparent": true,
+    "fovDiagonalDeg": 46,
+    "colorDepthBits": 8,
+    "maxAplPercent": 75,
+    "minFontArcmin": 20,
+    "opticalConstraints": [
+      "Official VITURE Unity docs recommend URP with Mobile_RPAsset Cast Shadows disabled for stable frame pacing.",
+      "Include Viture Quick Actions prefab for system home & first-person recording (requires Android camera permission).",
+      "Support dynamic 2D (1920x1080) and 3D SBS (3840x1080) resolution switching."
+    ],
+    "ambientOpacity": {
+      "darkRoom": 1.0,
+      "office": 0.92,
+      "brightOutdoor": 0.72,
+      "nightStreet": 0.95
+    }
+  },
+  "visualAssetBudgets": {
+    "supports3D": true,
+    "maxSceneTriangles": 100000,
+    "maxSingleAssetTriangles": 20000,
+    "maxDrawCalls": 80,
+    "maxMaterialsPerAsset": 3,
+    "maxBonesPerMesh": 48,
+    "maxTextureDimensionPx": 1024,
+    "requirePowerOfTwoTextures": true,
+    "preferredTextureCompression": ["ASTC_6x6", "ETC2"],
+    "maxAssetFileSizeKB": 8192,
+    "maxVramBudgetMB": 256,
+    "allowRealtimeShadows": false
+  },
+  "nativeSdk": {
+    "platform": "unity-viture",
+    "sdkName": "VITURE XR SDK for Unity (com.viture.xr) & Cross-Platform Glasses SDK",
+    "recommendedEngines": ["Unity 2022.3 LTS / Unity 6 (URP + XRI + XR Hands)", "Android/Desktop C++/Kotlin IMU SDK"],
+    "graphicsApis": ["Vulkan", "OpenGLES3"],
+    "requiredAbi": ["arm64-v8a"],
+    "minAndroidApi": 26,
+    "requiredUnityPackages": ["com.viture.xr", "com.unity.xr.interaction.toolkit", "com.unity.xr.hands"],
+    "requiredAndroidFeatures": ["android.hardware.usb.host"],
+    "officialSimulator": "Unity Editor Play Mode with VITURE XR Setup Wizard",
+    "deployCommand": "adb install -r Build/viture-app.apk"
+  },
+  "budgets": {
+    "maxBrightPixelRatio": 0.75,
+    "targetFps": 60
+  },
+  "input": {
+    "primary": ["hand-tracking", "gamepad-kb"],
+    "hoverSupported": false,
+    "passwordEntryAllowed": true,
+    "keyMap": {
+      "select": "Enter",
+      "back": "Escape"
+    }
+  },
+  "permissions": {
+    "camera": "allowed",
+    "microphone": "allowed",
+    "webMcpSupported": false,
+    "webXrRequired": false
+  },
+  "auditRules": [
+    {
+      "id": "viture-sbs-aspect",
+      "severity": "fail",
+      "check": "sbs-aspect-ratio",
+      "description": "Ensure stereo camera aspect ratio matches Full-SBS 3840x1080 mode."
+    }
+  ],
+  "officialDocs": [
+    {
+      "title": "VITURE Developer Portal (XR & Unity SDKs)",
+      "url": "https://www.viture.com/developer"
+    },
+    {
+      "title": "VITURE XR SDK for Unity Documentation",
+      "url": "https://www.viture.com/developer/unity-sdk/unity"
+    }
+  ]
+}

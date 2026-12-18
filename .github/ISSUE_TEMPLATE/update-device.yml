@@ -1,0 +1,25 @@
+name: Update or Add Device Spec / 纠错或新增眼镜规格
+description: Report an outdated hardware/SDK spec or request adding a new smart-glasses model to profiles/.
+title: "[Device Spec] "
+labels: ["device-spec"]
+body:
+  - type: input
+    id: device_name
+    attributes:
+      label: Device Model (设备型号)
+      placeholder: e.g. StarV Air2 / RayNeo X3 Pro
+    validations:
+      required: true
+  - type: input
+    id: official_url
+    attributes:
+      label: Official Developer Docs URL (官方开发者文档出处)
+      placeholder: https://...
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Spec Details or Correction (需要补充或修正的分辨率/光学/3D预算/SDK信息)
+    validations:
+      required: true

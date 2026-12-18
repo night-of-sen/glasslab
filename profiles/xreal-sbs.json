@@ -1,0 +1,109 @@
+{
+  "schemaVersion": "2.0.0",
+  "id": "xreal-sbs",
+  "name": "XREAL One / Air (Native 3DoF / SBS)",
+  "nameZh": "XREAL One / Air（分体式 3DoF / SBS）",
+  "vendor": "XREAL",
+  "region": "global",
+  "lastVerified": "2026-12-17",
+  "summaryEn": "Tethered birdbath micro-OLED AR glasses (Full-SBS 3840x1080) built natively with XREAL SDK 3.x for Unity.",
+  "summaryZh": "分体式 Micro-OLED AR 眼镜（Full-SBS 3840×1080），基于 XREAL SDK 3.x（Unity）开发 3DoF/6DoF 空间应用。",
+  "category": "tethered-sbs",
+  "runtimeMode": "native-unity-android",
+  "tier": "v1-full",
+  "display": {
+    "width": 3840,
+    "height": 1080,
+    "orientation": "landscape",
+    "colorModel": "full-color",
+    "sbsMode": "full-sbs",
+    "safeMarginPercent": 5,
+    "notes": "Birdbath micro-OLED 1920x1080 per eye (Full-SBS 3840x1080). Native 3DoF/6DoF apps built in Unity with XREAL SDK 3.x."
+  },
+  "optical": {
+    "waveguide": false,
+    "blendMode": "normal",
+    "blackIsTransparent": true,
+    "fovDiagonalDeg": 50,
+    "colorDepthBits": 8,
+    "maxAplPercent": 70,
+    "minFontArcmin": 22,
+    "opticalConstraints": [
+      "Birdbath micro-OLED renders pure black (#000000) as optical see-through; avoid opaque full-screen skyboxes in AR mode.",
+      "Keep stereoscopic disparity comfortable (UI plane at 1.5m–4.0m) to prevent eye strain.",
+      "Thermal throttling on tethered Android phones / Beam Pro requires strict draw-call & shader control."
+    ],
+    "ambientOpacity": {
+      "darkRoom": 1.0,
+      "office": 0.92,
+      "brightOutdoor": 0.7,
+      "nightStreet": 0.95
+    }
+  },
+  "visualAssetBudgets": {
+    "supports3D": true,
+    "maxSceneTriangles": 100000,
+    "maxSingleAssetTriangles": 20000,
+    "maxDrawCalls": 80,
+    "maxMaterialsPerAsset": 3,
+    "maxBonesPerMesh": 48,
+    "maxTextureDimensionPx": 1024,
+    "requirePowerOfTwoTextures": true,
+    "preferredTextureCompression": ["ASTC_6x6", "ETC2"],
+    "maxAssetFileSizeKB": 8192,
+    "maxVramBudgetMB": 256,
+    "allowRealtimeShadows": false
+  },
+  "nativeSdk": {
+    "platform": "unity-xreal",
+    "sdkName": "XREAL SDK 3.x (Unity XR Plugin)",
+    "recommendedEngines": ["Unity 2022.3 LTS / Unity 6 (URP)"],
+    "graphicsApis": ["OpenGLES3", "Vulkan"],
+    "requiredAbi": ["arm64-v8a"],
+    "minAndroidApi": 31,
+    "requiredUnityPackages": ["com.xreal.xr", "com.unity.xr.management"],
+    "requiredAndroidFeatures": ["android.hardware.usb.host"],
+    "officialSimulator": "XREAL SDK Play Mode Emulator inside Unity Editor",
+    "deployCommand": "adb install -r build/xreal-app.apk"
+  },
+  "budgets": {
+    "maxBrightPixelRatio": 0.7,
+    "targetFps": 60
+  },
+  "input": {
+    "primary": ["gamepad-kb"],
+    "hoverSupported": true,
+    "passwordEntryAllowed": true,
+    "keyMap": {
+      "select": "Enter",
+      "back": "Escape",
+      "toggleSbs": "KeyS"
+    }
+  },
+  "permissions": {
+    "camera": "allowed",
+    "microphone": "allowed",
+    "webMcpSupported": false,
+    "webXrRequired": false
+  },
+  "auditRules": [
+    {
+      "id": "sbs-aspect",
+      "severity": "fail",
+      "check": "sbs-aspect-ratio",
+      "description": "Verify stereo projection compensates for Half-SBS vs Full-SBS aspect ratio."
+    },
+    {
+      "id": "sbs-perm-fallback",
+      "severity": "warn",
+      "check": "permission-fallback",
+      "description": "Do not assume browser exposes USB HID/3DoF IMU without explicit user grant."
+    }
+  ],
+  "officialDocs": [
+    {
+      "title": "XREAL Developer Portal",
+      "url": "https://developer.xreal.com/download/tryexperimental"
+    }
+  ]
+}

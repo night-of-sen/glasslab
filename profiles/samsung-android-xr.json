@@ -1,0 +1,106 @@
+{
+  "schemaVersion": "2.0.0",
+  "id": "samsung-android-xr",
+  "name": "Android XR (Headsets & Glimmer Glasses)",
+  "nameZh": "Android XR（三星头显 & Glimmer 眼镜生态）",
+  "vendor": "Google / Samsung",
+  "region": "global",
+  "lastVerified": "2026-12-17",
+  "summaryEn": "Google's unified Android XR platform spanning XR headsets (Jetpack Compose for XR / SceneCore / Unity OpenXR) and optical see-through glasses (Jetpack Compose Glimmer).",
+  "summaryZh": "Google 统一 Android XR 平台，覆盖一体机头显（Jetpack XR / Unity OpenXR）与光学透视眼镜（Jetpack Compose Glimmer）。",
+  "category": "spatial-xr",
+  "runtimeMode": "native-unity-android",
+  "tier": "v1-full",
+  "display": {
+    "width": 2560,
+    "height": 2560,
+    "orientation": "landscape",
+    "colorModel": "full-color",
+    "sbsMode": "none",
+    "safeMarginPercent": 4,
+    "notes": "High-resolution micro-OLED XR headset & OST glasses ecosystem via Jetpack XR SDK and Unity OpenXR: Android XR."
+  },
+  "optical": {
+    "waveguide": false,
+    "blendMode": "normal",
+    "blackIsTransparent": false,
+    "fovDiagonalDeg": 105,
+    "colorDepthBits": 8,
+    "maxAplPercent": 100,
+    "minFontArcmin": 20,
+    "opticalConstraints": [
+      "Use Vulkan + URP + Foveated Rendering in Unity OpenXR for Android XR.",
+      "For optical see-through Android XR glasses, build glanceable UI with Jetpack Compose Glimmer (outline focus, no ripple distraction).",
+      "Use Passthrough Composition Layers for clean MR blending."
+    ],
+    "ambientOpacity": {
+      "darkRoom": 1.0,
+      "office": 1.0,
+      "brightOutdoor": 1.0,
+      "nightStreet": 1.0
+    }
+  },
+  "visualAssetBudgets": {
+    "supports3D": true,
+    "maxSceneTriangles": 200000,
+    "maxSingleAssetTriangles": 40000,
+    "maxDrawCalls": 120,
+    "maxMaterialsPerAsset": 5,
+    "maxBonesPerMesh": 64,
+    "maxTextureDimensionPx": 2048,
+    "requirePowerOfTwoTextures": true,
+    "preferredTextureCompression": ["ASTC_6x6", "KTX2/Basis"],
+    "maxAssetFileSizeKB": 20480,
+    "maxVramBudgetMB": 768,
+    "allowRealtimeShadows": false
+  },
+  "nativeSdk": {
+    "platform": "android-xr",
+    "sdkName": "Jetpack XR SDK (Compose XR / SceneCore / Glimmer) & Unity OpenXR",
+    "recommendedEngines": ["Android Studio (Jetpack XR SDK / Kotlin)", "Unity 6 (URP + OpenXR: Android XR)", "Godot OpenXR"],
+    "graphicsApis": ["Vulkan"],
+    "requiredAbi": ["arm64-v8a"],
+    "minAndroidApi": 34,
+    "requiredUnityPackages": ["com.unity.xr.openxr", "com.unity.xr.androidxr-openxr"],
+    "requiredAndroidFeatures": ["android.software.xr.api.spatial"],
+    "officialSimulator": "Android XR Emulator in Android Studio (Headset & Glasses AVD)",
+    "deployCommand": "adb install -r app/build/outputs/apk/debug/app-debug.apk"
+  },
+  "budgets": {
+    "maxBrightPixelRatio": 1.0,
+    "targetFps": 90
+  },
+  "input": {
+    "primary": ["hand-tracking", "controller-6dof"],
+    "hoverSupported": false,
+    "passwordEntryAllowed": true,
+    "keyMap": {
+      "select": "pinch",
+      "back": "Escape"
+    }
+  },
+  "permissions": {
+    "camera": "allowed",
+    "microphone": "allowed",
+    "webMcpSupported": false,
+    "webXrRequired": false
+  },
+  "auditRules": [
+    {
+      "id": "androidxr-perm-fallback",
+      "severity": "warn",
+      "check": "permission-fallback",
+      "description": "Handle runtime spatial & microphone permission denial gracefully."
+    }
+  ],
+  "officialDocs": [
+    {
+      "title": "Android XR Developer Portal",
+      "url": "https://developer.android.com/develop/xr"
+    },
+    {
+      "title": "Jetpack XR SDK & Compose Glimmer",
+      "url": "https://developer.android.com/develop/xr/jetpack-xr-sdk"
+    }
+  ]
+}

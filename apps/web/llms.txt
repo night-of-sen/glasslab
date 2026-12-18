@@ -1,0 +1,223 @@
+# GlassLab — Open-Source Smart Glasses & XR Hardware Spec Registry
+
+> Machine-readable hardware budgets, optical constraints, native SDK requirements, and community showcase for AI coding assistants (Gemini, Cursor, Claude Code, Codex) and XR engineers.
+
+## Supported Smart Glasses & XR Hardware Budgets
+
+### Apple Vision Pro (visionOS) (apple-vision-pro)
+- Vendor: Apple | Region: global | Last Verified: 2026-12-17
+- Summary: Flagship dual micro-OLED spatial computer powered by Apple Silicon + R1; native development via SwiftUI, RealityKit, ARKit, or Unity PolySpatial.
+- Display & Optics: 3660x3200 (full-color, 10-bit, FOV ~100°, Waveguide=false, BlackIsTransparent=false, Max APL=100%)
+- 3D Budget (Recommended): Supports 3D | Scene <= 500,000 tris | Single Asset <= 100,000 tris | DrawCalls <= 250 | Bones <= 128 | Max Texture 4096px (ASTC/KTX2/Basis) | Realtime Shadows=true
+- Native SDK: visionOS SDK (SwiftUI + RealityKit + ARKit) / Unity PolySpatial | Engines: Xcode + SwiftUI + RealityKit, Unity 6 (PolySpatial) | Graphics: Metal
+- Permissions: Camera=blocked, Microphone=allowed, Hover=false, On-Glasses Password=true
+- Official Simulator: Xcode visionOS Simulator (macOS Apple Silicon)
+- Deploy: `Build & Run via Xcode to Apple Vision Pro / visionOS Simulator`
+  - Constraint: Use visionOS glass material & dynamic scale; keep primary windows comfortably centered at ~1.5m–2.0m.
+  - Constraint: Eye-tracking + indirect pinch is the primary input model—provide clear hover effects via visionOS system highlight rather than custom pointer cursors.
+  - Constraint: Prefer USDZ / Reality Composer Pro assets with physically based materials and baked lighting.
+  - Official Doc: [Apple visionOS Developer Documentation](https://developer.apple.com/documentation/visionOS)
+
+### Brilliant Labs Frame / Halo (Open-Source Lua) (brilliant-frame)
+- Vendor: Brilliant Labs | Region: global | Last Verified: 2026-12-17
+- Summary: Open-source hacker smart glasses (640x400 16-color micro-OLED) running an on-device Lua VM driven over BLE via Python, Flutter, or WebBluetooth.
+- Display & Optics: 640x400 (full-color, 4-bit, FOV ~20°, Waveguide=true, BlackIsTransparent=true, Max APL=35%)
+- 3D Budget (Recommended): NO 3D (2D HUD only) | Max Image 400px | Max Asset 48KB
+- Native SDK: Brilliant SDK (Python / Flutter / WebBluetooth) + On-Device Lua VM | Engines: Python Host + Lua VM, Flutter Mobile + Lua VM, VSCode AR Studio Extension | Graphics: Lua 16-Color Vector/Bitmap Canvas
+- Permissions: Camera=allowed, Microphone=allowed, Hover=false, On-Glasses Password=false
+- Official Simulator: VSCode AR Studio Extension + Physical Frame over BLE
+- Deploy: `Push Lua scripts over Bluetooth LE via brilliant_sdk`
+  - Constraint: Palette limited to 16 colors at once (4-bit indexed color); quantize bitmaps before sending over BLE.
+  - Constraint: High static brightness increases OLED burn-in risk; use frame.display.power_save(true) when idle.
+  - Constraint: On-device camera and microphone are directly scriptable via frame.camera and frame.microphone.
+  - Official Doc: [Brilliant Labs Frame Lua API Reference](https://docs.brilliant.xyz/frame/frame-sdk-lua/)
+  - Official Doc: [Brilliant Labs Open-Source SDK (GitHub)](https://github.com/brilliantlabsAR/brilliant_sdk)
+
+### Even Realities G2 (Even Hub BLE) (even-g2)
+- Vendor: Even Realities | Region: global | Last Verified: 2026-12-17
+- Summary: Dual micro-LED 4-bit green monochrome HUD glasses (576x288) using strict 4-container BLE firmware protocol & LVGL simulator.
+- Display & Optics: 576x288 (green-4bit-16, 4-bit, FOV ~25°, Waveguide=true, BlackIsTransparent=true, Max APL=30%)
+- 3D Budget (Recommended): NO 3D (2D HUD only) | Max Image 200px | Max Asset 60KB
+- Native SDK: @evenrealities/even_hub_sdk + @evenrealities/evenhub-cli | Engines: Even Hub TypeScript SDK (BLE Container Protocol) | Graphics: LVGL 4-bit Firmware Container
+- Permissions: Camera=blocked, Microphone=companion-only, Hover=false, On-Glasses Password=false
+- Official Simulator: npx @evenrealities/evenhub-simulator (Official LVGL Binary)
+- Deploy: `npx @evenrealities/evenhub-cli push`
+  - Constraint: 4-bit monochrome green (16 greyscale levels 0x0–0xF; 0x0 is transparent/off).
+  - Constraint: Maximum 4 firmware containers per screen; image bitmaps strictly 20–200px wide by 20–100px tall.
+  - Constraint: ~60KB BLE frame takes ~500ms to transmit; avoid animations or rapid bitmap redraws.
+  - Official Doc: [Even Hub UI/UX Design Guidelines](https://hub.evenrealities.com/docs/build/design-guidelines)
+  - Official Doc: [Even Hub Simulator Documentation](https://hub.evenrealities.com/docs/test/simulator)
+
+### INMO Air3 (Standalone Android AR) (inmo-air3)
+- Vendor: INMO | Region: china-first | Last Verified: 2026-12-17
+- Summary: Wireless standalone full-color Android AR glasses with official Unity SDK and community cross-glasses SDK support.
+- Display & Optics: 1920x1080 (full-color, 8-bit, FOV ~36°, Waveguide=true, BlackIsTransparent=true, Max APL=45%)
+- 3D Budget (Recommended): Supports 3D | Scene <= 65,000 tris | Single Asset <= 15,000 tris | DrawCalls <= 55 | Bones <= 32 | Max Texture 1024px (ASTC_6x6/ETC2) | Realtime Shadows=false
+- Native SDK: INMO Air3 Unity SDK / Android Native / xg-glass-sdk | Engines: Unity 2022.3 LTS (URP), Android Studio (Kotlin/Java) | Graphics: OpenGLES3, Vulkan
+- Permissions: Camera=allowed, Microphone=allowed, Hover=false, On-Glasses Password=false
+- Official Simulator: ADB Physical Device / Community Simulator (xg-glass-sdk)
+- Deploy: `adb install -r build/inmo-app.apk`
+  - Constraint: Optical see-through waveguide: use pure black (#000000) background for transparent HUD/AR overlays.
+  - Constraint: Keep thermal load low on wireless standalone wearable SoC: avoid realtime shadows and heavy post-processing.
+  - Official Doc: [Smart Glasses SDK Developer Guide (INMO Air3)](https://www.smartglasses.today/developer-guide)
+  - Official Doc: [HKUST Spark xg-glass-sdk (Cross-Brand Glasses SDK)](https://github.com/hkust-spark/xg-glass-sdk)
+
+### Meta Ray-Ban Display (DAT / WebMCP) (meta-rayban-display)
+- Vendor: Meta | Region: us-eu | Last Verified: 2026-12-17
+- Summary: Monocular 600x600 full-color waveguide glasses controlled via temple touchpad & Neural Band, powered by Meta DAT & WebMCP.
+- Display & Optics: 600x600 (full-color, 8-bit, FOV ~20°, Waveguide=true, BlackIsTransparent=true, Max APL=35%)
+- 3D Budget (Recommended): NO 3D (2D HUD only) | Max Image 600px | Max Asset 512KB
+- Native SDK: Meta Wearables Device Access Toolkit (DAT) / WebMCP | Engines: Meta Wearables Companion SDK (iOS/Android), HTTPS HUD WebApp + WebMCP | Graphics: 2D HUD / WebView
+- Permissions: Camera=blocked, Microphone=blocked, Hover=false, On-Glasses Password=false
+- Official Simulator: Official Meta Ray-Ban Display Simulator Chrome Extension
+- Deploy: `Deploy HTTPS endpoint & test in official Meta Ray-Ban Display Simulator`
+  - Constraint: Monocular full-color waveguide: #000000 is transparent; keep APL (bright pixel area) <= 35% to prevent eye fatigue and battery drain.
+  - Constraint: Avoid thin 1px high-saturation red/blue lines that cause waveguide chromatic fringing.
+  - Constraint: Do not render 3D WebGL scenes; keep visuals to crisp 2D cards, <= 600x600px images, and <= 70,000px videos.
+  - Official Doc: [Meta Wearables Display Access Overview](https://wearables.developer.meta.com/docs/develop/dat/display-overview/)
+  - Official Doc: [Meta Ray-Ban Display WebMCP Agent Tools](https://wearables.developer.meta.com/docs/develop/webapps/agent-tools/)
+
+### PICO 4 Ultra (PICO OS / OpenXR) (pico-4-ultra)
+- Vendor: PICO (ByteDance) | Region: china-first | Last Verified: 2026-12-17
+- Summary: Standalone 6DoF MR headset with PICO Integration SDK 3.0 / OpenXR 1.3, Sense Pack spatial mesh, 60Hz hand tracking, and official PICO Emulator.
+- Display & Optics: 2160x2160 (full-color, 8-bit, FOV ~105°, Waveguide=false, BlackIsTransparent=false, Max APL=100%)
+- 3D Budget (Recommended): Supports 3D | Scene <= 150,000 tris | Single Asset <= 30,000 tris | DrawCalls <= 100 | Bones <= 64 | Max Texture 2048px (ASTC_6x6/ETC2) | Realtime Shadows=false
+- Native SDK: PICO Unity Integration SDK 3.x / PICO OpenXR SDK 1.3 | Engines: Unity 2022.3 LTS / Unity 6 (URP + OpenXR), Unreal Engine 5.3+, WebXR (Chromium 125+) | Graphics: Vulkan, OpenGLES3
+- Permissions: Camera=allowed, Microphone=allowed, Hover=false, On-Glasses Password=true
+- Official Simulator: PICO Emulator (Desktop XR Hardware & Room Simulator)
+- Deploy: `adb install -r build/pico4ultra-app.apk`
+  - Constraint: Use Single-Pass Instanced rendering with Vulkan or OpenGLES3 on URP.
+  - Constraint: 64-bit arm64-v8a builds are mandatory since PICO Unity Integration SDK 3.1.0.
+  - Constraint: Leverage PICO Sense Pack Spatial Mesh & Shared Spatial Anchors for MR occlusion.
+  - Official Doc: [PICO 4 Ultra Developer Resources](https://developer.picoxr.com/pico4-ultra/)
+  - Official Doc: [PICO Unity Integration SDK Docs](https://developer.picoxr.com/document/unity/)
+
+### Meta Quest 3 / Android XR (Native OpenXR) (quest-webxr)
+- Vendor: Meta / Google | Region: global | Last Verified: 2026-12-17
+- Summary: Standalone 6DoF MR/VR headset powered by Snapdragon XR2; develop natively via Unity OpenXR / Meta XR All-in-One SDK.
+- Display & Optics: 2064x2208 (full-color, 8-bit, FOV ~110°, Waveguide=false, BlackIsTransparent=false, Max APL=100%)
+- 3D Budget (Recommended): Supports 3D | Scene <= 150,000 tris | Single Asset <= 30,000 tris | DrawCalls <= 100 | Bones <= 64 | Max Texture 2048px (ASTC_6x6/KTX2/Basis) | Realtime Shadows=false
+- Native SDK: Meta XR All-in-One SDK / Unity OpenXR | Engines: Unity 2022.3 LTS / Unity 6 (URP + OpenXR), Unreal Engine 5, Android Native C++/Vulkan | Graphics: Vulkan
+- Permissions: Camera=blocked, Microphone=allowed, Hover=false, On-Glasses Password=true
+- Official Simulator: Meta XR Simulator (Unity Package: com.meta.xr.simulator)
+- Deploy: `adb install -r build/quest-app.apk`
+  - Constraint: Keep primary UI within 1.25m–3.0m comfort zone to avoid vergence-accommodation conflict.
+  - Constraint: Use Linear color space and MSAA 4x with Vulkan Single-Pass Instanced rendering.
+  - Constraint: Avoid full-screen post-processing bloom/SSAO that blows mobile tile-based GPU bandwidth.
+  - Official Doc: [Meta XR Performance & Asset Guidelines](https://developers.meta.com/horizon/documentation/unity/unity-perf/)
+  - Official Doc: [Meta IWER (Immersive Web Emulation Runtime)](https://github.com/meta-quest/immersive-web-emulation-runtime)
+
+### RayNeo X3 Pro / X-Series (rayneo-x3)
+- Vendor: RayNeo (TCL) | Region: china-first | Last Verified: 2026-12-17
+- Summary: Standalone Android 12 full-color binocular waveguide AR glasses with Android ARDK & Unity OpenXR support.
+- Display & Optics: 1280x480 (full-color, 8-bit, FOV ~25°, Waveguide=true, BlackIsTransparent=true, Max APL=40%)
+- 3D Budget (Recommended): Supports 3D | Scene <= 60,000 tris | Single Asset <= 15,000 tris | DrawCalls <= 50 | Bones <= 32 | Max Texture 1024px (ASTC_6x6/ETC2) | Realtime Shadows=false
+- Native SDK: RayNeo ARDK (Android Native & Unity OpenXR) / RayNeo iO SDK | Engines: Android Studio (Kotlin/Java + BaseMirrorActivity), Unity 2022.3 LTS (OpenXR + RayNeo ARDK) | Graphics: OpenGLES3, Vulkan
+- Permissions: Camera=allowed, Microphone=allowed, Hover=false, On-Glasses Password=false
+- Official Simulator: RayNeo Emulator (Lite / Studio on Windows & macOS)
+- Deploy: `adb install -r build/rayneo-app.apk`
+  - Constraint: Binocular display requires duplicating/mirroring UI across left & right eye via RayNeo MirrorContainerView or Unity stereo camera.
+  - Constraint: Keep pure black (#000000) background for optical see-through and keep APL <= 40% to control thermals & waveguide glare.
+  - Constraint: Temple touchpad uses discrete swipe/tap focus management (FocusHolder / TempleAction) rather than free 2D touch.
+  - Official Doc: [RayNeo Open Platform (RayNeo Park)](https://open.rayneo.com/)
+  - Official Doc: [RayNeo X-Series Android SDK Docs](https://rayneo-en.gitbook.io/rayneo-devdoc/x-series/android-sdk)
+
+### Rokid Glasses / AR Lite (Android CXR) (rokid-hud)
+- Vendor: Rokid | Region: china-first | Last Verified: 2026-12-17
+- Summary: Lightweight portrait 480x640 green micro-LED diffractive waveguide glasses developed via Android CXR SDK.
+- Display & Optics: 480x640 (green-monochrome, 8-bit, FOV ~23°, Waveguide=true, BlackIsTransparent=true, Max APL=35%)
+- 3D Budget (Recommended): NO 3D (2D HUD only) | Max Image 480px | Max Asset 256KB
+- Native SDK: Rokid CXR SDK (Android Kotlin/Java) | Engines: Android Studio (Kotlin / Jetpack Compose / Canvas), Rokid UXR3 (for AR Lite Station) | Graphics: Android 2D Canvas, OpenGLES3 (AR Lite only)
+- Permissions: Camera=companion-only, Microphone=companion-only, Hover=false, On-Glasses Password=false
+- Official Simulator: Rokid CXR Android Companion / Physical Device via ADB
+- Deploy: `adb install -r app/build/outputs/apk/debug/app-debug.apk`
+  - Constraint: Monochrome green micro-LED only: red/blue channels carry zero luminance—author assets in pure green (#00FF66) or grayscale luminance.
+  - Constraint: Keep lit pixel ratio (APL) <= 35% to prevent waveguide glare and battery drain.
+  - Constraint: No 3D mesh rendering on lightweight HUD glasses; use 2D vector/bitmap cards with >= 22px crisp fonts.
+  - Official Doc: [Clawsses Rokid CXR Display Reference](https://github.com/dweddepohl/clawsses)
+
+### Android XR (Headsets & Glimmer Glasses) (samsung-android-xr)
+- Vendor: Google / Samsung | Region: global | Last Verified: 2026-12-17
+- Summary: Google's unified Android XR platform spanning XR headsets (Jetpack Compose for XR / SceneCore / Unity OpenXR) and optical see-through glasses (Jetpack Compose Glimmer).
+- Display & Optics: 2560x2560 (full-color, 8-bit, FOV ~105°, Waveguide=false, BlackIsTransparent=false, Max APL=100%)
+- 3D Budget (Recommended): Supports 3D | Scene <= 200,000 tris | Single Asset <= 40,000 tris | DrawCalls <= 120 | Bones <= 64 | Max Texture 2048px (ASTC_6x6/KTX2/Basis) | Realtime Shadows=false
+- Native SDK: Jetpack XR SDK (Compose XR / SceneCore / Glimmer) & Unity OpenXR | Engines: Android Studio (Jetpack XR SDK / Kotlin), Unity 6 (URP + OpenXR: Android XR), Godot OpenXR | Graphics: Vulkan
+- Permissions: Camera=allowed, Microphone=allowed, Hover=false, On-Glasses Password=true
+- Official Simulator: Android XR Emulator in Android Studio (Headset & Glasses AVD)
+- Deploy: `adb install -r app/build/outputs/apk/debug/app-debug.apk`
+  - Constraint: Use Vulkan + URP + Foveated Rendering in Unity OpenXR for Android XR.
+  - Constraint: For optical see-through Android XR glasses, build glanceable UI with Jetpack Compose Glimmer (outline focus, no ripple distraction).
+  - Constraint: Use Passthrough Composition Layers for clean MR blending.
+  - Official Doc: [Android XR Developer Portal](https://developer.android.com/develop/xr)
+  - Official Doc: [Jetpack XR SDK & Compose Glimmer](https://developer.android.com/develop/xr/jetpack-xr-sdk)
+
+### Snap Spectacles (Snap OS / Lens Studio) (snap-spectacles)
+- Vendor: Snap | Region: us-eu | Last Verified: 2026-12-17
+- Summary: Standalone stereoscopic transparent waveguide AR glasses with hand tracking, world anchors, and TypeScript/JS development in Lens Studio.
+- Display & Optics: 1280x1280 (full-color, 8-bit, FOV ~46°, Waveguide=true, BlackIsTransparent=true, Max APL=45%)
+- 3D Budget (Recommended): Supports 3D | Scene <= 60,000 tris | Single Asset <= 15,000 tris | DrawCalls <= 50 | Bones <= 32 | Max Texture 1024px (ASTC/PNG) | Realtime Shadows=false
+- Native SDK: Snap Lens Studio + Spectacles Interaction Kit (TypeScript) | Engines: Snap Lens Studio (TypeScript / JS) | Graphics: Lens Studio Mobile Renderer
+- Permissions: Camera=allowed, Microphone=allowed, Hover=false, On-Glasses Password=false
+- Official Simulator: Lens Studio Spectacles Preview Panel (Windows / macOS)
+- Deploy: `Lens Studio -> Preview -> Spectacles -> Push Lens over USB-C / Wi-Fi`
+  - Constraint: Target 60 FPS strictly: keep meshes low-poly, minimize transparency overdraw, and avoid realtime shadows.
+  - Constraint: Pure black (#000000) is transparent on waveguide optics.
+  - Constraint: OAuth authentication runs via Spectacles Companion App deep links (Auth Kit).
+  - Official Doc: [Snap Spectacles Developer Docs (Auth Kit)](https://developers.snap.com/spectacles/spectacles-frameworks/auth-kit/getting-started)
+  - Official Doc: [Lens Studio Documentation](https://docs.lensstudio.com/develop/frameworks/auth-kit/getting-started)
+
+### Meizu StarV Air2 (Flyme XR 2.0) (starv-air2)
+- Vendor: Meizu (Xingji Meizu) | Region: china-first | Last Verified: 2026-12-17
+- Summary: 44g featherlight single-green micro-LED waveguide glasses (640x480, 2000 nits, 30° FOV, 32MB RAM) running Flyme XR 2.0 over Bluetooth 5.2.
+- Display & Optics: 640x480 (green-monochrome, 8-bit, FOV ~30°, Waveguide=true, BlackIsTransparent=true, Max APL=35%)
+- 3D Budget (Recommended): NO 3D (2D HUD only) | Max Image 480px | Max Asset 128KB
+- Native SDK: Flyme XR 2.0 Companion / BLE Protocol | Engines: Android / iOS Companion App (Flyme XR) | Graphics: 2D Monochrome HUD
+- Permissions: Camera=blocked, Microphone=allowed, Hover=false, On-Glasses Password=false
+- Official Simulator: Physical StarV Air2 paired via Bluetooth 5.2
+- Deploy: `Pair via Flyme AR Companion App (BT 5.2)`
+  - Constraint: Monochrome green micro-LED only (2000 nits peak): design strictly in green/luminance contrast on #000000 transparent background.
+  - Constraint: Ultra-constrained embedded memory (32MB RAM / 64MB Flash): no 3D meshes, keep bitmap assets compact and lightweight.
+  - Constraint: Controlled via temple wheel / StarV Ring2 discrete scroll & tap actions.
+  - Official Doc: [Meizu StarV Air2 Official Specifications](https://www.meizu.com/global/product/starv-air2/specs)
+
+### VITURE Pro / Luma XR + Neckband (viture-xr)
+- Vendor: VITURE | Region: global | Last Verified: 2026-12-17
+- Summary: Micro-OLED tethered XR glasses with official Unity XR SDK (6DoF + Hand Tracking on Neckband) and cross-platform IMU SDK.
+- Display & Optics: 3840x1080 (full-color, 8-bit, FOV ~46°, Waveguide=false, BlackIsTransparent=true, Max APL=75%)
+- 3D Budget (Recommended): Supports 3D | Scene <= 100,000 tris | Single Asset <= 20,000 tris | DrawCalls <= 80 | Bones <= 48 | Max Texture 1024px (ASTC_6x6/ETC2) | Realtime Shadows=false
+- Native SDK: VITURE XR SDK for Unity (com.viture.xr) & Cross-Platform Glasses SDK | Engines: Unity 2022.3 LTS / Unity 6 (URP + XRI + XR Hands), Android/Desktop C++/Kotlin IMU SDK | Graphics: Vulkan, OpenGLES3
+- Permissions: Camera=allowed, Microphone=allowed, Hover=false, On-Glasses Password=true
+- Official Simulator: Unity Editor Play Mode with VITURE XR Setup Wizard
+- Deploy: `adb install -r Build/viture-app.apk`
+  - Constraint: Official VITURE Unity docs recommend URP with Mobile_RPAsset Cast Shadows disabled for stable frame pacing.
+  - Constraint: Include Viture Quick Actions prefab for system home & first-person recording (requires Android camera permission).
+  - Constraint: Support dynamic 2D (1920x1080) and 3D SBS (3840x1080) resolution switching.
+  - Official Doc: [VITURE Developer Portal (XR & Unity SDKs)](https://www.viture.com/developer)
+  - Official Doc: [VITURE XR SDK for Unity Documentation](https://www.viture.com/developer/unity-sdk/unity)
+
+### XREAL One / Air (Native 3DoF / SBS) (xreal-sbs)
+- Vendor: XREAL | Region: global | Last Verified: 2026-12-17
+- Summary: Tethered birdbath micro-OLED AR glasses (Full-SBS 3840x1080) built natively with XREAL SDK 3.x for Unity.
+- Display & Optics: 3840x1080 (full-color, 8-bit, FOV ~50°, Waveguide=false, BlackIsTransparent=true, Max APL=70%)
+- 3D Budget (Recommended): Supports 3D | Scene <= 100,000 tris | Single Asset <= 20,000 tris | DrawCalls <= 80 | Bones <= 48 | Max Texture 1024px (ASTC_6x6/ETC2) | Realtime Shadows=false
+- Native SDK: XREAL SDK 3.x (Unity XR Plugin) | Engines: Unity 2022.3 LTS / Unity 6 (URP) | Graphics: OpenGLES3, Vulkan
+- Permissions: Camera=allowed, Microphone=allowed, Hover=true, On-Glasses Password=true
+- Official Simulator: XREAL SDK Play Mode Emulator inside Unity Editor
+- Deploy: `adb install -r build/xreal-app.apk`
+  - Constraint: Birdbath micro-OLED renders pure black (#000000) as optical see-through; avoid opaque full-screen skyboxes in AR mode.
+  - Constraint: Keep stereoscopic disparity comfortable (UI plane at 1.5m–4.0m) to prevent eye strain.
+  - Constraint: Thermal throttling on tethered Android phones / Beam Pro requires strict draw-call & shader control.
+  - Official Doc: [XREAL Developer Portal](https://developer.xreal.com/download/tryexperimental)
+
+## Community Open-Source Showcase
+
+- **xg-glass-sdk** (rokid-hud, rayneo-x3, inmo-air3, brilliant-frame): Cross-brand open-source smart glasses SDK unifying Rokid, RayNeo, INMO Air3, Omi, and Frame across Android, iOS, and CLI. — https://github.com/hkust-spark/xg-glass-sdk
+- **Brilliant Labs SDK (Frame & Halo)** (brilliant-frame): Official open-source Python, Flutter, and WebBluetooth SDK + Lua VM firmware docs for Brilliant Labs Frame & Halo. — https://github.com/brilliantlabsAR/brilliant_sdk
+- **visionOSAgents (RealityKit AI Skills)** (apple-vision-pro): Open-source agent skills and RealityKit / WidgetKit engineering patterns for Apple Vision Pro native development. — https://github.com/tomkrikorian/visionOSAgents
+- **Clawsses (Rokid CXR HUD)** (rokid-hud): Open-source portrait 480x640 monochrome green HUD architecture & Android CXR reference for Rokid Glasses. — https://github.com/dweddepohl/clawsses
+- **Meta Wearables WebApp Toolkit** (meta-rayban-display): Official Meta Ray-Ban Display 600x600 HUD web application toolkit with WebMCP agent tool bindings. — https://github.com/meta/meta-wearables-webapp
+- **Meta IWER (Immersive Web Emulation Runtime)** (quest-webxr, pico-4-ultra, samsung-android-xr): MIT-licensed WebXR runtime, DevUI, and Synthetic Environment Module for desktop XR development without a headset. — https://github.com/meta-quest/immersive-web-emulation-runtime
+- **Meta Quest Agentic Tools (metavr)** (quest-webxr): Official CLI & 40+ MCP tools for automating Meta Quest builds, ADB device deployment, and XR testing. — https://github.com/meta-quest/agentic-tools
+- **Even Realities Hub SDK & Simulator** (even-g2): Official Even Hub BLE container SDK, CLI, and LVGL binary simulator for Even Realities G2 4-bit green HUD glasses. — https://github.com/even-realities
+- **Awesome Even Realities G2** (even-g2): Community-curated directory of open-source apps, tools, and firmware guides for Even Realities G2. — https://github.com/pangoleen/awesome-even-realities-g2
+- **Extentos Smart Glasses MCP Server** (meta-rayban-display, rayneo-x3): Open-source MCP server bridging AI coding assistants with native iOS/Android companion SDK workflows for smart glasses. — https://github.com/extentos/mcp-server

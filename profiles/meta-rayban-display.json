@@ -1,0 +1,143 @@
+{
+  "schemaVersion": "2.0.0",
+  "id": "meta-rayban-display",
+  "name": "Meta Ray-Ban Display (DAT / WebMCP)",
+  "nameZh": "Meta Ray-Ban Display（单目全彩波导）",
+  "vendor": "Meta",
+  "region": "us-eu",
+  "lastVerified": "2026-12-17",
+  "summaryEn": "Monocular 600x600 full-color waveguide glasses controlled via temple touchpad & Neural Band, powered by Meta DAT & WebMCP.",
+  "summaryZh": "单目 600×600 全彩光波导眼镜，支持镜腿触控与神经腕带输入，通过 Meta Wearables DAT 与 WebMCP 开发。",
+  "category": "monocular-hud",
+  "runtimeMode": "companion-webapp",
+  "tier": "v1-full",
+  "display": {
+    "width": 600,
+    "height": 600,
+    "orientation": "square",
+    "colorModel": "full-color",
+    "sbsMode": "none",
+    "safeMarginPercent": 6,
+    "notes": "Monocular 600x600 color optical waveguide accessed via Meta Wearables DAT / HTTPS WebApp & WebMCP."
+  },
+  "optical": {
+    "waveguide": true,
+    "blendMode": "screen",
+    "blackIsTransparent": true,
+    "fovDiagonalDeg": 20,
+    "colorDepthBits": 8,
+    "maxAplPercent": 35,
+    "minFontArcmin": 22,
+    "opticalConstraints": [
+      "Monocular full-color waveguide: #000000 is transparent; keep APL (bright pixel area) <= 35% to prevent eye fatigue and battery drain.",
+      "Avoid thin 1px high-saturation red/blue lines that cause waveguide chromatic fringing.",
+      "Do not render 3D WebGL scenes; keep visuals to crisp 2D cards, <= 600x600px images, and <= 70,000px videos."
+    ],
+    "ambientOpacity": {
+      "darkRoom": 0.95,
+      "office": 0.78,
+      "brightOutdoor": 0.48,
+      "nightStreet": 0.85
+    }
+  },
+  "visualAssetBudgets": {
+    "supports3D": false,
+    "maxSceneTriangles": 0,
+    "maxSingleAssetTriangles": 0,
+    "maxDrawCalls": 12,
+    "maxMaterialsPerAsset": 1,
+    "maxBonesPerMesh": 0,
+    "maxTextureDimensionPx": 600,
+    "requirePowerOfTwoTextures": false,
+    "preferredTextureCompression": ["WebP", "PNG"],
+    "maxAssetFileSizeKB": 512,
+    "maxVramBudgetMB": 24,
+    "allowRealtimeShadows": false
+  },
+  "nativeSdk": {
+    "platform": "wearables-dat",
+    "sdkName": "Meta Wearables Device Access Toolkit (DAT) / WebMCP",
+    "recommendedEngines": ["Meta Wearables Companion SDK (iOS/Android)", "HTTPS HUD WebApp + WebMCP"],
+    "graphicsApis": ["2D HUD / WebView"],
+    "requiredAbi": ["arm64-v8a"],
+    "requiredUnityPackages": [],
+    "requiredAndroidFeatures": ["android.hardware.bluetooth_le"],
+    "officialSimulator": "Official Meta Ray-Ban Display Simulator Chrome Extension",
+    "deployCommand": "Deploy HTTPS endpoint & test in official Meta Ray-Ban Display Simulator"
+  },
+  "budgets": {
+    "maxImageWidthPx": 600,
+    "maxImageHeightPx": 600,
+    "maxVideoSidePx": 400,
+    "maxVideoTotalPixels": 70000,
+    "maxBrightPixelRatio": 0.35,
+    "targetFps": 30
+  },
+  "input": {
+    "primary": ["touchpad", "neural-band"],
+    "hoverSupported": false,
+    "passwordEntryAllowed": false,
+    "keyMap": {
+      "select": "Enter",
+      "back": "Escape",
+      "next": "ArrowRight",
+      "prev": "ArrowLeft",
+      "up": "ArrowUp",
+      "down": "ArrowDown"
+    }
+  },
+  "permissions": {
+    "camera": "blocked",
+    "microphone": "blocked",
+    "webMcpSupported": true,
+    "webXrRequired": false
+  },
+  "auditRules": [
+    {
+      "id": "mrbd-bright-ratio",
+      "severity": "fail",
+      "check": "bright-pixel-ratio",
+      "description": "Keep bright pixel ratio <= 35% and use #000000 transparent background."
+    },
+    {
+      "id": "mrbd-image-size",
+      "severity": "fail",
+      "check": "image-dimensions",
+      "description": "Images must not exceed 600x600px."
+    },
+    {
+      "id": "mrbd-video-budget",
+      "severity": "fail",
+      "check": "video-pixel-budget",
+      "description": "Video must stay under 400px per side and <= 70,000 total pixels."
+    },
+    {
+      "id": "mrbd-no-hover",
+      "severity": "warn",
+      "check": "no-hover-dependency",
+      "description": "Avoid :hover-only UI states; Neural Band and touchpad lack pointer hover."
+    },
+    {
+      "id": "mrbd-no-password",
+      "severity": "fail",
+      "check": "no-password-input",
+      "description": "Do not require username/password entry on the 600x600 glasses screen."
+    },
+    {
+      "id": "mrbd-focus-order",
+      "severity": "warn",
+      "check": "keyboard-focus-order",
+      "description": "All interactive elements must be reachable via directional/Enter keys."
+    }
+  ],
+  "officialDocs": [
+    {
+      "title": "Meta Wearables Display Access Overview",
+      "url": "https://wearables.developer.meta.com/docs/develop/dat/display-overview/"
+    },
+    {
+      "title": "Meta Ray-Ban Display WebMCP Agent Tools",
+      "url": "https://wearables.developer.meta.com/docs/develop/webapps/agent-tools/"
+    }
+  ]
+}

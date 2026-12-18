@@ -1,0 +1,101 @@
+{
+  "schemaVersion": "2.0.0",
+  "id": "apple-vision-pro",
+  "name": "Apple Vision Pro (visionOS)",
+  "nameZh": "Apple Vision Pro（visionOS 空间计算）",
+  "vendor": "Apple",
+  "region": "global",
+  "lastVerified": "2026-12-17",
+  "summaryEn": "Flagship dual micro-OLED spatial computer powered by Apple Silicon + R1; native development via SwiftUI, RealityKit, ARKit, or Unity PolySpatial.",
+  "summaryZh": "旗舰级双目 Micro-OLED 空间计算头显（Apple Silicon + R1），原生采用 SwiftUI / RealityKit / ARKit 或 Unity PolySpatial 开发。",
+  "category": "spatial-xr",
+  "runtimeMode": "native-unity-android",
+  "tier": "v1-full",
+  "display": {
+    "width": 3660,
+    "height": 3200,
+    "orientation": "landscape",
+    "colorModel": "full-color",
+    "sbsMode": "none",
+    "safeMarginPercent": 4,
+    "notes": "Dual custom micro-OLED (~23M total pixels, 90/96/100Hz). Native Metal / RealityKit rendering with dynamic foveated rendering."
+  },
+  "optical": {
+    "waveguide": false,
+    "blendMode": "normal",
+    "blackIsTransparent": false,
+    "fovDiagonalDeg": 100,
+    "colorDepthBits": 10,
+    "maxAplPercent": 100,
+    "minFontArcmin": 18,
+    "opticalConstraints": [
+      "Use visionOS glass material & dynamic scale; keep primary windows comfortably centered at ~1.5m–2.0m.",
+      "Eye-tracking + indirect pinch is the primary input model—provide clear hover effects via visionOS system highlight rather than custom pointer cursors.",
+      "Prefer USDZ / Reality Composer Pro assets with physically based materials and baked lighting."
+    ],
+    "ambientOpacity": {
+      "darkRoom": 1.0,
+      "office": 1.0,
+      "brightOutdoor": 1.0,
+      "nightStreet": 1.0
+    }
+  },
+  "visualAssetBudgets": {
+    "supports3D": true,
+    "maxSceneTriangles": 500000,
+    "maxSingleAssetTriangles": 100000,
+    "maxDrawCalls": 250,
+    "maxMaterialsPerAsset": 8,
+    "maxBonesPerMesh": 128,
+    "maxTextureDimensionPx": 4096,
+    "requirePowerOfTwoTextures": true,
+    "preferredTextureCompression": ["ASTC", "KTX2/Basis"],
+    "maxAssetFileSizeKB": 30720,
+    "maxVramBudgetMB": 2048,
+    "allowRealtimeShadows": true
+  },
+  "nativeSdk": {
+    "platform": "visionos-realitykit",
+    "sdkName": "visionOS SDK (SwiftUI + RealityKit + ARKit) / Unity PolySpatial",
+    "recommendedEngines": ["Xcode + SwiftUI + RealityKit", "Unity 6 (PolySpatial)"],
+    "graphicsApis": ["Metal"],
+    "requiredAbi": ["arm64"],
+    "requiredUnityPackages": ["com.unity.polyspatial.visionos"],
+    "requiredAndroidFeatures": [],
+    "officialSimulator": "Xcode visionOS Simulator (macOS Apple Silicon)",
+    "deployCommand": "Build & Run via Xcode to Apple Vision Pro / visionOS Simulator"
+  },
+  "budgets": {
+    "maxBrightPixelRatio": 1.0,
+    "targetFps": 90
+  },
+  "input": {
+    "primary": ["hand-tracking"],
+    "hoverSupported": false,
+    "passwordEntryAllowed": true,
+    "keyMap": {
+      "select": "pinch",
+      "back": "crown"
+    }
+  },
+  "permissions": {
+    "camera": "blocked",
+    "microphone": "allowed",
+    "webMcpSupported": false,
+    "webXrRequired": false
+  },
+  "auditRules": [
+    {
+      "id": "visionos-no-hover",
+      "severity": "warn",
+      "check": "no-hover-dependency",
+      "description": "Use visionOS hoverEffect system states rather than desktop mouse hover."
+    }
+  ],
+  "officialDocs": [
+    {
+      "title": "Apple visionOS Developer Documentation",
+      "url": "https://developer.apple.com/documentation/visionOS"
+    }
+  ]
+}

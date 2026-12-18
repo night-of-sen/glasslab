@@ -1,0 +1,105 @@
+{
+  "schemaVersion": "2.0.0",
+  "id": "starv-air2",
+  "name": "Meizu StarV Air2 (Flyme XR 2.0)",
+  "nameZh": "星纪魅族 StarV Air2（单色绿光波导）",
+  "vendor": "Meizu (Xingji Meizu)",
+  "region": "china-first",
+  "lastVerified": "2026-12-17",
+  "summaryEn": "44g featherlight single-green micro-LED waveguide glasses (640x480, 2000 nits, 30° FOV, 32MB RAM) running Flyme XR 2.0 over Bluetooth 5.2.",
+  "summaryZh": "44g 超轻量化单色绿光波导眼镜（640×480、2000 nits 入眼亮度、30° FOV、32MB RAM），运行 Flyme XR 2.0 与蓝牙 5.2 协同。",
+  "category": "binocular-mono-hud",
+  "runtimeMode": "native-ble-firmware",
+  "tier": "v1-preview",
+  "display": {
+    "width": 640,
+    "height": 480,
+    "orientation": "landscape",
+    "colorModel": "green-monochrome",
+    "sbsMode": "none",
+    "safeMarginPercent": 6,
+    "notes": "640x480 single-green micro-LED light engine (2000 nits peak at eye level, 30° diagonal FOV, 32MB RAM / 64MB NAND Flash)."
+  },
+  "optical": {
+    "waveguide": true,
+    "blendMode": "screen",
+    "blackIsTransparent": true,
+    "fovDiagonalDeg": 30,
+    "colorDepthBits": 8,
+    "maxAplPercent": 35,
+    "minFontArcmin": 22,
+    "opticalConstraints": [
+      "Monochrome green micro-LED only (2000 nits peak): design strictly in green/luminance contrast on #000000 transparent background.",
+      "Ultra-constrained embedded memory (32MB RAM / 64MB Flash): no 3D meshes, keep bitmap assets compact and lightweight.",
+      "Controlled via temple wheel / StarV Ring2 discrete scroll & tap actions."
+    ],
+    "ambientOpacity": {
+      "darkRoom": 0.95,
+      "office": 0.8,
+      "brightOutdoor": 0.55,
+      "nightStreet": 0.88
+    }
+  },
+  "visualAssetBudgets": {
+    "supports3D": false,
+    "maxSceneTriangles": 0,
+    "maxSingleAssetTriangles": 0,
+    "maxDrawCalls": 12,
+    "maxMaterialsPerAsset": 1,
+    "maxBonesPerMesh": 0,
+    "maxTextureDimensionPx": 480,
+    "requirePowerOfTwoTextures": false,
+    "preferredTextureCompression": ["PNG-8", "1-bit/4-bit-BMP"],
+    "maxAssetFileSizeKB": 128,
+    "maxVramBudgetMB": 8,
+    "allowRealtimeShadows": false
+  },
+  "nativeSdk": {
+    "platform": "flyme-xr",
+    "sdkName": "Flyme XR 2.0 Companion / BLE Protocol",
+    "recommendedEngines": ["Android / iOS Companion App (Flyme XR)"],
+    "graphicsApis": ["2D Monochrome HUD"],
+    "requiredAbi": [],
+    "requiredUnityPackages": [],
+    "requiredAndroidFeatures": ["android.hardware.bluetooth_le"],
+    "officialSimulator": "Physical StarV Air2 paired via Bluetooth 5.2",
+    "deployCommand": "Pair via Flyme AR Companion App (BT 5.2)"
+  },
+  "budgets": {
+    "maxImageWidthPx": 640,
+    "maxImageHeightPx": 480,
+    "maxBrightPixelRatio": 0.35,
+    "targetFps": 30
+  },
+  "input": {
+    "primary": ["ring", "temple-tap"],
+    "hoverSupported": false,
+    "passwordEntryAllowed": false,
+    "keyMap": {
+      "select": "Enter",
+      "back": "Escape",
+      "next": "ArrowDown",
+      "prev": "ArrowUp"
+    }
+  },
+  "permissions": {
+    "camera": "blocked",
+    "microphone": "allowed",
+    "webMcpSupported": false,
+    "webXrRequired": false
+  },
+  "auditRules": [
+    {
+      "id": "starv-bright-ratio",
+      "severity": "fail",
+      "check": "bright-pixel-ratio",
+      "description": "Keep lit green pixels <= 35% on #000000 background for 204mAh battery efficiency."
+    }
+  ],
+  "officialDocs": [
+    {
+      "title": "Meizu StarV Air2 Official Specifications",
+      "url": "https://www.meizu.com/global/product/starv-air2/specs"
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "schemaVersion": "2.0.0",
+  "id": "quest-webxr",
+  "name": "Meta Quest 3 / Android XR (Native OpenXR)",
+  "nameZh": "Meta Quest 3 / Android XR（原生 OpenXR）",
+  "vendor": "Meta / Google",
+  "region": "global",
+  "lastVerified": "2026-12-17",
+  "summaryEn": "Standalone 6DoF MR/VR headset powered by Snapdragon XR2; develop natively via Unity OpenXR / Meta XR All-in-One SDK.",
+  "summaryZh": "骁龙 XR2 一体式 6DoF MR/VR 头显，采用 Unity OpenXR / Meta XR All-in-One SDK 原生开发。",
+  "category": "spatial-xr",
+  "runtimeMode": "native-unity-android",
+  "tier": "v1-full",
+  "display": {
+    "width": 2064,
+    "height": 2208,
+    "orientation": "landscape",
+    "colorModel": "full-color",
+    "sbsMode": "none",
+    "safeMarginPercent": 4,
+    "notes": "Per-eye native pancake display (Quest 3: 2064x2208/eye). Develop in Unity OpenXR / Meta XR All-in-One SDK and test with Meta XR Simulator or ADB."
+  },
+  "optical": {
+    "waveguide": false,
+    "blendMode": "normal",
+    "blackIsTransparent": false,
+    "fovDiagonalDeg": 110,
+    "colorDepthBits": 8,
+    "maxAplPercent": 100,
+    "minFontArcmin": 20,
+    "opticalConstraints": [
+      "Keep primary UI within 1.25m–3.0m comfort zone to avoid vergence-accommodation conflict.",
+      "Use Linear color space and MSAA 4x with Vulkan Single-Pass Instanced rendering.",
+      "Avoid full-screen post-processing bloom/SSAO that blows mobile tile-based GPU bandwidth."
+    ],
+    "ambientOpacity": {
+      "darkRoom": 1.0,
+      "office": 1.0,
+      "brightOutdoor": 1.0,
+      "nightStreet": 1.0
+    }
+  },
+  "visualAssetBudgets": {
+    "supports3D": true,
+    "maxSceneTriangles": 150000,
+    "maxSingleAssetTriangles": 30000,
+    "maxDrawCalls": 100,
+    "maxMaterialsPerAsset": 4,
+    "maxBonesPerMesh": 64,
+    "maxTextureDimensionPx": 2048,
+    "requirePowerOfTwoTextures": true,
+    "preferredTextureCompression": ["ASTC_6x6", "KTX2/Basis"],
+    "maxAssetFileSizeKB": 15360,
+    "maxVramBudgetMB": 512,
+    "allowRealtimeShadows": false
+  },
+  "nativeSdk": {
+    "platform": "android-xr",
+    "sdkName": "Meta XR All-in-One SDK / Unity OpenXR",
+    "recommendedEngines": ["Unity 2022.3 LTS / Unity 6 (URP + OpenXR)", "Unreal Engine 5", "Android Native C++/Vulkan"],
+    "graphicsApis": ["Vulkan"],
+    "requiredAbi": ["arm64-v8a"],
+    "minAndroidApi": 32,
+    "requiredUnityPackages": ["com.unity.xr.openxr", "com.meta.xr.sdk.core"],
+    "requiredAndroidFeatures": ["android.hardware.vr.headtracking"],
+    "officialSimulator": "Meta XR Simulator (Unity Package: com.meta.xr.simulator)",
+    "deployCommand": "adb install -r build/quest-app.apk"
+  },
+  "budgets": {
+    "maxBrightPixelRatio": 1.0,
+    "targetFps": 72
+  },
+  "input": {
+    "primary": ["controller-6dof", "hand-tracking"],
+    "hoverSupported": false,
+    "passwordEntryAllowed": true,
+    "keyMap": {
+      "select": "trigger",
+      "back": "button-b",
+      "grip": "squeeze"
+    }
+  },
+  "permissions": {
+    "camera": "blocked",
+    "microphone": "allowed",
+    "webMcpSupported": false,
+    "webXrRequired": true
+  },
+  "auditRules": [
+    {
+      "id": "webxr-secure-ctx",
+      "severity": "fail",
+      "check": "webxr-secure-context",
+      "description": "WebXR requires HTTPS or http://localhost secure context for navigator.xr."
+    },
+    {
+      "id": "webxr-no-hover",
+      "severity": "warn",
+      "check": "no-hover-dependency",
+      "description": "Use explicit 3D raycast highlight states rather than CSS :hover."
+    },
+    {
+      "id": "webxr-perm-fallback",
+      "severity": "warn",
+      "check": "permission-fallback",
+      "description": "Handle denied microphone or unsupported immersive-ar sessions gracefully."
+    }
+  ],
+  "officialDocs": [
+    {
+      "title": "Meta XR Performance & Asset Guidelines",
+      "url": "https://developers.meta.com/horizon/documentation/unity/unity-perf/"
+    },
+    {
+      "title": "Meta IWER (Immersive Web Emulation Runtime)",
+      "url": "https://github.com/meta-quest/immersive-web-emulation-runtime"
+    }
+  ]
+}

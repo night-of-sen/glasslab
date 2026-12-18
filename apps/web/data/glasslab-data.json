@@ -1,0 +1,2117 @@
+{
+  "generatedAt": "2026-12-18",
+  "t1Skills": [
+    {
+      "id": "even-g2",
+      "title": "Even Realities G2 (TypeScript / Even Hub)",
+      "titleZh": "Even Realities G2（TypeScript + 官方模拟器）",
+      "stack": "TypeScript + Vite + @evenrealities/even_hub_sdk",
+      "templateDir": "even-g2-starter",
+      "devicesCovered": [
+        "even-g2"
+      ],
+      "skillMd": "---\nname: glasslab-even-g2\ntier: t1-deep\ndescription: Executable AI development skill for Even Realities G2 smart glasses using @evenrealities/even_hub_sdk (TypeScript + Vite + Even Hub Simulator). Use when building, debugging, or testing lightweight 2D optical HUD apps for Even G2.\n---\n\n# Even Realities G2 — Executable AI Development Skill (T1)\n\n> **Verified Stack**: TypeScript + Vite + `@evenrealities/even_hub_sdk` + `@evenrealities/evenhub-simulator` (Even Hub contract `edition: \"202601\"`, verified 2026-12).\n> **Template Available**: `templates/even-g2-starter/` (run `glasslab init --skill even-g2 --with-template`).\n\n## 1. Mandatory Architecture & Hard Constraints\n\nBefore writing a single line of code, enforce these hardware & SDK red lines:\n\n1. **Architecture**: Everything runs as a web app inside the **Even App WebView** on the paired phone; the Even G2 glasses act as a BLE 5.2 dual-lens optical display + 4-mic array + temple touchpads + optional R1 ring.\n2. **NO 3D / WebGL / DOM-on-Glasses**: The glasses do **NOT** render HTML/CSS directly. Your WebView calls `EvenAppBridge` container APIs (`createStartUpPageContainer`, `rebuildPageContainer`, `textContainerUpgrade`, `updateImageRawData`).\n3. **Display & Color Physics**:\n   - Canvas: **`576 × 288` px** (`landscape`), coordinate origin at **top-left `(0, 0)`**.\n   - Color: **4-bit monochrome green** (`16` shades). Pure black (`#000000`) is transparent.\n   - `textColor` in SDK accepts integer brightness levels **`0..4`** (omit to use default `4`; values outside `0..4` throw before calling native!).\n   - Keep active lit area **APL <= 30%** to prevent eye fatigue, optical glow, and battery drain.\n4. **Container & Event Capture Rules**:\n   - `containerTotalNum`: **`1` to `12`** (`textObject`: max `8`).\n   - **Exactly ONE container** per page should set `isEventCapture: 1` to receive temple/R1 ring input.\n   - **Never** assume hover states or on-glasses password/text keyboard input. Use phone WebView for settings/auth, and glasses containers for glanceable output + discrete click/scroll.\n   - Image containers must call `updateImageRawData` *after* container creation (grayscale bytes, LZ4-compressed internally by SDK).\n\n## 2. Step-by-Step Build Workflow for AI Agents\n\nFollow this exact 5-step loop when a user asks you to build an Even G2 app:\n\n### Step 1: Scope the Glasses vs. Phone Split\n- **On Glasses (`576×288`)**: Glanceable HUD (teleprompter, live captions, timer, notifications, checklist, AI assistant reply). Max 3–4 short lines per text container, high contrast, discrete click/double-click/scroll actions.\n- **On Phone WebView (`index.html`)**: Configuration UI, API keys, OAuth login, long-form input, and live debug mirror.\n\n### Step 2: Scaffold from the Verified Starter\nEither copy `templates/even-g2-starter/` or initialize:\n```bash\nnpm create vite@latest my-even-app -- --template vanilla-ts\ncd my-even-app\nnpm install @evenrealities/even_hub_sdk@latest\n```\nEnsure `app.json` includes `\"edition\": \"202601\"` and `min_sdk_version` matching your installed `@evenrealities/even_hub_sdk`.\n\n### Step 3: Implement Bridge Lifecycle (`src/main.ts`)\nRead `references/api-patterns.md` for exact verified imports and code:\n1. Always `await waitForEvenAppBridge()` first.\n2. Subscribe to `bridge.onEvenHubEvent(...)` **before or right after** creating the startup page.\n3. Call `bridge.createStartUpPageContainer(...)` once to mount the initial layout.\n4. For live text updates (timers, streaming AI text, captions), use `bridge.textContainerUpgrade(...)` with the **exact same `containerID` and `containerName`** — do NOT call `rebuildPageContainer` on every tick!\n5. Handle `event.sysEvent` safely using `sysEvent.eventType ?? OsEventTypeList.CLICK_EVENT` and inspect `eventSource` (`GLASSES_R`, `GLASSES_L`, `RING`) when needed.\n\n### Step 4: Verify in Official Even Hub Simulator (Zero Hardware Needed)\n```bash\nnpm install -g @evenrealities/evenhub-cli @evenrealities/evenhub-simulator\nnpm run dev\n# In another terminal, launch the official simulator pointing to your Vite dev URL\nevenhub-simulator\n```\n\n### Step 5: Asset & Package Preflight\n- Any custom bitmap/icon sent via `updateImageRawData` must be `<= 200px` wide and pre-converted to 4-bit grayscale (`0..15` / `0..255` quantized).\n- Run GlassLab asset check on any local image assets:\n  ```bash\n  npx glasslab check-asset ./assets/icon.png --device even-g2\n  ```\n- Pack for Even Hub distribution using `evenhub pack` (let CLI auto-derive `min_app_version` from SDK version).\n\n## 3. Troubleshooting Playbook (Common AI & Dev Pitfalls)\n\n| Symptom | Root Cause | Fix |\n|---|---|---|\n| Counter / text updates, then text disappears | `textContainerUpgrade` passed a `containerID` or `containerName` that doesn't match `createStartUpPageContainer` | Store container IDs & names as shared `const` identifiers and reuse them verbatim |\n| SDK throws before native call on text color | `textColor` passed a hex string (`\"#00FF00\"`) or integer `> 4` | Pass only integer `0..4` or omit `textColor` to keep default brightness `4` |\n| Temple tap / R1 ring events never fire | `isEventCapture: 1` omitted or set on multiple containers | Set `isEventCapture: 1` on **exactly one** container per page |\n| Glasses MIC returns no audio | `audioControl(true, AudioInputSource.Glasses)` called before startup page exists | Call `createStartUpPageContainer(...)` first, then enable `audioControl` |\n| Custom menu rejected | `menuItems.length > 10`, `itemID === 0`, duplicate `itemID`, or `itemName > 32` UTF-8 bytes | Keep `<= 10` items, non-zero unique `itemID`s, and short labels (`<= 32` UTF-8 bytes) |\n| Blank screen in regular desktop browser | `waitForEvenAppBridge()` hangs outside Even App WebView / Simulator | Add a dev timeout/fallback preview in the phone WebView so local Vite UI still renders outside the simulator |\n\n## 4. Reference Files\n- Verified SDK code patterns: `references/api-patterns.md`\n- Runnable Vite + TS starter: `templates/even-g2-starter/`\n- Official docs: https://hub.evenrealities.com/docs/get-started/quickstart/first-app\n",
+      "references": [
+        {
+          "name": "api-patterns.md",
+          "content": "# Even Realities G2 — Verified `@evenrealities/even_hub_sdk` API Patterns\n\nAll patterns below are verified against `@evenrealities/even_hub_sdk` (`edition: \"202601\"`).\n\n## 1. Bridge Initialization & Device Status\n\n```ts\nimport {\n  waitForEvenAppBridge,\n  DeviceConnectType,\n} from '@evenrealities/even_hub_sdk';\n\nexport async function initBridge() {\n  const bridge = await waitForEvenAppBridge();\n  const [user, device] = await Promise.all([\n    bridge.getUserInfo(),\n    bridge.getDeviceInfo(),\n  ]);\n\n  const unsubStatus = bridge.onDeviceStatusChanged((status) => {\n    if (status.connectType === DeviceConnectType.Connected) {\n      console.log('Even G2 connected');\n    }\n  });\n\n  const unsubLaunch = bridge.onLaunchSource((source) => {\n    if (source === 'glassesMenu') {\n      console.log('Launched directly from glasses menu');\n    }\n  });\n\n  return { bridge, user, device, cleanup: () => { unsubStatus(); unsubLaunch(); } };\n}\n```\n\n## 2. Startup Page Layout (576×288) & Live Text Upgrade\n\nKeep container IDs and names as constants so `textContainerUpgrade` never mismatches.\n\n```ts\nimport {\n  CreateStartUpPageContainer,\n  TextContainerProperty,\n  TextContainerUpgrade,\n  type EvenAppBridge,\n} from '@evenrealities/even_hub_sdk';\n\nexport const HEADER_BOX = { id: 1, name: 'header-text' } as const;\nexport const BODY_BOX = { id: 2, name: 'body-text' } as const;\n\nexport async function mountHud(bridge: EvenAppBridge, title: string, body: string) {\n  await bridge.createStartUpPageContainer(\n    new CreateStartUpPageContainer({\n      containerTotalNum: 2,\n      textObject: [\n        new TextContainerProperty({\n          containerID: HEADER_BOX.id,\n          containerName: HEADER_BOX.name,\n          xPosition: 16,\n          yPosition: 12,\n          width: 544,\n          height: 44,\n          content: title,\n          isEventCapture: 0,\n        }),\n        new TextContainerProperty({\n          containerID: BODY_BOX.id,\n          containerName: BODY_BOX.name,\n          xPosition: 16,\n          yPosition: 68,\n          width: 544,\n          height: 204,\n          content: body,\n          isEventCapture: 1, // Exactly ONE container captures events\n        }),\n      ],\n    })\n  );\n}\n\nexport async function updateBodyText(bridge: EvenAppBridge, nextContent: string) {\n  await bridge.textContainerUpgrade(\n    new TextContainerUpgrade({\n      containerID: BODY_BOX.id,\n      containerName: BODY_BOX.name,\n      content: nextContent,\n    })\n  );\n}\n```\n\n## 3. Handling Temple Touchpads & R1 Ring Events\n\n```ts\nimport { OsEventTypeList, type EvenAppBridge } from '@evenrealities/even_hub_sdk';\n\nexport function subscribeInput(\n  bridge: EvenAppBridge,\n  handlers: {\n    onClick: (source?: string) => void;\n    onDoubleClick?: (source?: string) => void;\n    onScrollUp?: () => void;\n    onScrollDown?: () => void;\n  }\n) {\n  return bridge.onEvenHubEvent((event) => {\n    const sys = event.sysEvent;\n    if (!sys) return;\n\n    const eventType = sys.eventType ?? OsEventTypeList.CLICK_EVENT;\n    const source = (sys as { eventSource?: string }).eventSource; // GLASSES_R | GLASSES_L | RING\n\n    switch (eventType) {\n      case OsEventTypeList.CLICK_EVENT:\n        handlers.onClick(source);\n        break;\n      case OsEventTypeList.DOUBLE_CLICK_EVENT:\n        handlers.onDoubleClick?.(source);\n        break;\n      case OsEventTypeList.SCROLL_TOP_EVENT:\n        handlers.onScrollUp?.();\n        break;\n      case OsEventTypeList.SCROLL_BOTTOM_EVENT:\n        handlers.onScrollDown?.();\n        break;\n    }\n  });\n}\n```\n\n## 4. Glasses Microphone & IMU Streaming\n\nAlways create the startup page **before** enabling glasses MIC.\n\n```ts\nimport {\n  AudioInputSource,\n  ImuReportPace,\n  type EvenAppBridge,\n} from '@evenrealities/even_hub_sdk';\n\nexport async function startGlassesMic(bridge: EvenAppBridge) {\n  await bridge.audioControl(true, AudioInputSource.Glasses);\n}\n\nexport async function startImu(bridge: EvenAppBridge) {\n  await bridge.imuControl(true, ImuReportPace.P500);\n}\n```\n\n## 5. Updating Monochrome Image Containers\n\n```ts\nimport { ImageRawDataUpdateResult, type EvenAppBridge } from '@evenrealities/even_hub_sdk';\n\nexport async function pushGrayscaleIcon(\n  bridge: EvenAppBridge,\n  containerID: number,\n  containerName: string,\n  grayscaleBytes: number[]\n) {\n  const result = await bridge.updateImageRawData({\n    containerID,\n    containerName,\n    imageData: grayscaleBytes,\n  });\n  if (result !== ImageRawDataUpdateResult.success) {\n    throw new Error(`Even G2 image update failed: ${String(result)}`);\n  }\n}\n```\n"
+        }
+      ]
+    },
+    {
+      "id": "android-xr",
+      "title": "Android XR (Jetpack Compose Glimmer & SceneCore)",
+      "titleZh": "Android XR（Glimmer 光学眼镜 + SceneCore 头显）",
+      "stack": "Kotlin 2.2 + Jetpack Compose Glimmer / Projected",
+      "templateDir": "android-xr-glimmer-starter",
+      "devicesCovered": [
+        "samsung-android-xr"
+      ],
+      "skillMd": "---\nname: glasslab-android-xr\ntier: t1-deep\ndescription: Executable AI development skill for Android XR across both Optical See-Through Display Glasses (Jetpack Compose Glimmer + Jetpack Projected) and Immersive XR Headsets (Jetpack SceneCore + Compose for XR). Verified Dec 2026.\n---\n\n# Android XR — Executable AI Development Skill (T1)\n\n> **Verified Stack**: Kotlin 2.2+ · `compileSdk = 37` · `androidx.xr.glimmer:glimmer:1.0.0-alpha23` · `androidx.xr.projected:projected:1.0.0-alpha13` · `androidx.xr.scenecore` (`1.0.0-beta02+`) · Android Studio XR Emulator.\n> **Template Available**: `templates/android-xr-glimmer-starter/` (run `glasslab init --skill android-xr --with-template`).\n\n## 1. CRITICAL FIRST DECISION: Display Glasses vs. Immersive Headset\n\nAndroid XR splits into **two completely different dependency stacks**. Never mix them up:\n\n| Target Form Factor | Required Jetpack Libraries | Do NOT Use |\n|---|---|---|\n| **Display / Audio Glasses** (Optical See-Through, e.g., Projected AI Glasses) | `androidx.xr.glimmer:glimmer` + `androidx.xr.glimmer:glimmer-google-fonts` + `androidx.xr.projected:projected` | Do **NOT** import `SceneCore` or `ARCore for Jetpack XR` |\n| **Immersive XR Headsets & Wired XR Glasses** (Samsung Galaxy XR, XREAL Aura) | `androidx.xr.scenecore` + `androidx.xr.compose` + `androidx.xr.arcore` (or Unity `com.unity.xr.androidxr-openxr`) | Do **NOT** use Material phone layouts without spatial panels |\n\n## 2. Hard Red Lines for Optical Display Glasses (Glimmer)\n\n1. **Pure Black Optical Canvas**: Background MUST be pure black (`#000000` / Glimmer default surface). Black pixels are optically transparent on additive waveguide lenses. Keep lit pixel APL **<= 35%**.\n2. **No Material3 Ripples or Standard Dialogs**:\n   - Use **`GlimmerTheme`** (with `createGoogleSansFlexTypography()`), **`ActionCard`**, **`Card`**, **`ButtonGroup`**, **`GlimmerLazyList`**, **`GlimmerHorizontalPager`**, and **`androidx.xr.glimmer.AlertDialog`**.\n   - **Never** use `android.app.AlertDialog` or Material3 `AlertDialog` / touch ripples.\n3. **`Modifier.surface()` Is Visual-Only (alpha21+ Breaking Change)**:\n   - `Modifier.surface(...)` no longer accepts `focusable` or `clickable` overloads. You MUST chain `.focusable()` / `.clickable()` / `.onIndirectPointerGesture(...)` explicitly!\n4. **Projected Activity Manifest Requirement**:\n   - The glasses `Activity` MUST declare `android:exported=\"true\"` and `android:requiredDisplayCategory=\"android.hardware.display.category.XR_PROJECTED\"` in `AndroidManifest.xml`.\n5. **Input Model (Indirect Pointer & Temple Gestures)**:\n   - Glasses do not have direct screen touch. Handle swipe/tap via `Modifier.onIndirectPointerGesture(onClick = ..., onSwipeForward = ..., onSwipeBackward = ...)` on a focusable container, plus explicit initial focus.\n\n## 3. Step-by-Step Build Workflow for AI Agents\n\n### Step 1: Confirm Target Form Factor\n- If user says *\"Android glasses / AI 眼镜 / 提词器 / 导航 HUD\"*: use **Glimmer + Projected** (`templates/android-xr-glimmer-starter/`).\n- If user says *\"Samsung XR headset / 空间计算 / 3D 场景\"*: use **SceneCore + Compose for XR** (see `references/api-patterns.md` §5) or route to `skills/unity-openxr-glasses/SKILL.md`.\n\n### Step 2: Configure Gradle & Manifest\n- Require **Kotlin 2.2+** (`kotlinc 2.2`) and `compileSdk = 37`.\n- Always check `gradle/libs.versions.toml` first; never guess stale `1.0.0-alpha01` versions.\n- Add `android:requiredDisplayCategory=\"android.hardware.display.category.XR_PROJECTED\"` to the projected glasses Activity, and add a `\"Launch on Glasses\"` entry button in the companion phone Activity.\n\n### Step 3: Build Glimmer UI & Gestures\n- Wrap root UI in `GlimmerTheme(typography = createGoogleSansFlexTypography())`.\n- Use `ActionCard` for single-action glanceable cards, or `Card` + `ButtonGroup(rememberButtonGroupState())` for multi-action cards.\n- Attach `Modifier.onIndirectPointerGesture(...)` to focusable containers for temple swipe/tap navigation.\n\n### Step 4: Verify in Android Studio XR Emulator\n```bash\n# Build debug APK\n./gradlew assembleDebug\n\n# Install & verify via ADB (works with Android Studio Android XR Emulator or device)\nadb install -r app/build/outputs/apk/debug/app-debug.apk\n```\nRun GlassLab project check before shipping:\n```bash\nnpx glasslab check-project ./my-android-xr-app --device samsung-android-xr\n```\n\n## 4. Troubleshooting Playbook\n\n| Symptom | Root Cause | Fix |\n|---|---|---|\n| Compile error: `Modifier.surface(clickable = ...)` unresolved | Recent Glimmer removed `focusable`/`clickable` overloads from `Modifier.surface()` | Apply `Modifier.surface().focusable().clickable { ... }` as separate chained modifiers |\n| Compile error: Kotlin metadata mismatch | `glimmer:1.0.0-alpha23` requires Kotlin 2.2 (`kotlinc 2.2`) | Upgrade Kotlin Gradle plugin to `2.2.x` in `build.gradle.kts` / `libs.versions.toml` |\n| Activity launches on phone screen instead of glasses | Missing `requiredDisplayCategory` in `AndroidManifest.xml` | Add `android:requiredDisplayCategory=\"android.hardware.display.category.XR_PROJECTED\"` and `android:exported=\"true\"` |\n| Swipe on glasses temple ignored | `onIndirectPointerGesture` applied to non-focusable composable | Ensure `.focusTarget()` or `.focusable()` is attached and request initial focus |\n| Background washes out real-world view on waveguide | Light/gray Material theme background leaked in | Wrap root in `GlimmerTheme` on a `#000000` background; remove Material `Surface` defaults |\n\n## 5. Reference Files\n- Verified Glimmer + SceneCore code patterns: `references/api-patterns.md`\n- Runnable Gradle + Kotlin Glimmer starter: `templates/android-xr-glimmer-starter/`\n- Official docs: https://developer.android.com/jetpack/androidx/releases/xr-glimmer\n",
+      "references": [
+        {
+          "name": "api-patterns.md",
+          "content": "# Android XR — Verified Jetpack Compose Glimmer & SceneCore Patterns (Dec 2026)\n\n## 1. Gradle Dependencies (`app/build.gradle.kts`) — Display Glasses (Glimmer)\n\n```kotlin\nplugins {\n    id(\"com.android.application\")\n    id(\"org.jetbrains.kotlin.android\") // Requires Kotlin 2.2+\n    id(\"org.jetbrains.kotlin.plugin.compose\")\n}\n\nandroid {\n    namespace = \"com.glasslab.xr.glimmer\"\n    compileSdk = 37\n\n    defaultConfig {\n        applicationId = \"com.glasslab.xr.glimmer\"\n        minSdk = 34\n        targetSdk = 37\n        versionCode = 1\n        versionName = \"1.0\"\n    }\n\n    buildFeatures {\n        compose = true\n    }\n}\n\ndependencies {\n    implementation(\"androidx.activity:activity-compose:1.10.0\")\n    implementation(\"androidx.xr.glimmer:glimmer:1.0.0-alpha23\")\n    implementation(\"androidx.xr.glimmer:glimmer-google-fonts:1.0.0-alpha23\")\n    implementation(\"androidx.xr.projected:projected:1.0.0-alpha13\")\n}\n```\n\n## 2. Manifest Declaration for Projected Glasses (`AndroidManifest.xml`)\n\n```xml\n<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n    <application\n        android:label=\"GlassLab Glimmer\"\n        android:theme=\"@android:style/Theme.DeviceDefault.NoActionBar\">\n\n        <!-- Activity projected onto connected Android XR Display Glasses -->\n        <activity\n            android:name=\".GlassesHudActivity\"\n            android:exported=\"true\"\n            android:requiredDisplayCategory=\"android.hardware.display.category.XR_PROJECTED\">\n            <intent-filter>\n                <action android:name=\"android.intent.action.MAIN\" />\n                <category android:name=\"android.intent.category.LAUNCHER\" />\n            </intent-filter>\n        </activity>\n    </application>\n</manifest>\n```\n\n## 3. Glimmer Theme, `ActionCard`, and Indirect Pointer Gestures\n\n```kotlin\npackage com.glasslab.xr.glimmer\n\nimport androidx.compose.foundation.background\nimport androidx.compose.foundation.focusable\nimport androidx.compose.foundation.layout.Box\nimport androidx.compose.foundation.layout.fillMaxSize\nimport androidx.compose.foundation.layout.padding\nimport androidx.compose.runtime.*\nimport androidx.compose.ui.Alignment\nimport androidx.compose.ui.Modifier\nimport androidx.compose.ui.focus.FocusRequester\nimport androidx.compose.ui.focus.focusRequester\nimport androidx.compose.ui.graphics.Color\nimport androidx.compose.ui.unit.dp\nimport androidx.xr.glimmer.ActionCard\nimport androidx.xr.glimmer.GlimmerTheme\nimport androidx.xr.glimmer.Text\nimport androidx.xr.glimmer.onIndirectPointerGesture\n\n@Composable\nfun GlanceablePromptScreen(\n    items: List<String>,\n    onConfirm: (Int) -> Unit\n) {\n    var index by remember { mutableIntStateOf(0) }\n    val focusRequester = remember { FocusRequester() }\n\n    LaunchedEffect(Unit) {\n        focusRequester.requestFocus()\n    }\n\n    GlimmerTheme {\n        Box(\n            modifier = Modifier\n                .fillMaxSize()\n                .background(Color.Black) // Pure black = optically transparent\n                .padding(24.dp)\n                .focusRequester(focusRequester)\n                .focusable()\n                .onIndirectPointerGesture(\n                    onClick = { onConfirm(index) },\n                    onSwipeForward = { index = (index + 1) % items.size },\n                    onSwipeBackward = { index = (index - 1 + items.size) % items.size }\n                ),\n            contentAlignment = Alignment.Center\n        ) {\n            ActionCard(\n                title = { Text(\"Card ${index + 1} / ${items.size}\") },\n                action = { Text(\"Tap temple to confirm\") },\n                onClick = { onConfirm(index) }\n            ) {\n                Text(items[index])\n            }\n        }\n    }\n}\n```\n\n## 4. Glimmer `AlertDialog` (Never Use Material3 Dialog)\n\n```kotlin\nimport androidx.xr.glimmer.AlertDialog\nimport androidx.xr.glimmer.Button\nimport androidx.xr.glimmer.Text\n\n@Composable\nfun GlassesConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {\n    AlertDialog(\n        onDismissRequest = onDismiss,\n        title = { Text(\"End Session?\") },\n        text = { Text(\"Your notes are already synced to your phone.\") },\n        confirmButton = {\n            Button(onClick = onConfirm) { Text(\"End\") }\n        },\n        dismissButton = {\n            Button(onClick = onDismiss) { Text(\"Keep Open\") }\n        }\n    )\n}\n```\n\n## 5. Immersive XR Headsets Only (SceneCore + Compose for XR)\n\nOnly add these when targeting **XR Headsets / Wired XR Glasses** (NOT optical display glasses):\n```kotlin\ndependencies {\n    implementation(\"androidx.xr.scenecore:scenecore:1.0.0-beta02\")\n    implementation(\"androidx.xr.arcore:arcore:1.0.0-beta02\")\n    implementation(\"androidx.xr.compose:compose:1.0.0-alpha05\")\n}\n```\n- Use `Subspace { SpatialPanel(...) { ... } }` to lift Compose UI into 3D space.\n- Keep 3D glTF models within `<= 200,000` scene tris / `<= 120` draw calls / `<= 2048px` textures (verify via `glasslab check-asset <file.glb> --device samsung-android-xr`).\n"
+        }
+      ]
+    },
+    {
+      "id": "rayneo-x3",
+      "title": "RayNeo X3 / X-Series (Android ARDK)",
+      "titleZh": "雷鸟 RayNeo X3 / X 系列（双目镜像 + 镜腿交互）",
+      "stack": "Kotlin + RayNeo ARDK BaseMirrorActivity + TempleAction",
+      "templateDir": "rayneo-x3-starter",
+      "devicesCovered": [
+        "rayneo-x3"
+      ],
+      "skillMd": "---\nname: glasslab-rayneo-x3\ntier: t1-deep\ndescription: Executable AI development skill for RayNeo X3 Pro / X-Series standalone binocular full-color Android AR glasses (RayNeo ARDK Kotlin/Java + BaseMirrorActivity + TempleAction + RayNeo Emulator / ADB). Use when building, adapting, or debugging apps for RayNeo X-Series glasses.\n---\n\n# RayNeo X3 Pro / X-Series (雷鸟) — Executable AI Development Skill (T1)\n\n> **Verified Stack**: Android 12+ (`minSdk = 31`, `arm64-v8a`) · Kotlin/Java · RayNeo Android ARDK (`BaseMirrorActivity` / `MirrorContainerView` / `TempleAction`) · RayNeo Emulator (Lite / Studio) · `adb install` to App Lab.\n> **Template Available**: `templates/rayneo-x3-starter/` (run `glasslab init --skill rayneo-x3 --with-template`).\n\n## 1. Mandatory Hardware & Optical Red Lines\n\n1. **Binocular Dual-Screen Rendering (`1280 × 480` Dual-SBS)**:\n   - RayNeo X-Series has **two optical displays side-by-side (`640×480` per eye)**.\n   - **NEVER** render a normal phone `AppCompatActivity` layout directly — it will split your UI down the middle (left half in left eye, right half in right eye)!\n   - **ALWAYS** extend RayNeo's `BaseMirrorActivity` (which mirrors your single `640×480` layout cleanly into both eyes via `MirrorContainerView`), OR use Unity OpenXR stereo camera for 3D apps.\n   - **Fragment Caveat**: Sight-merging Fragments (`BaseMirrorFragment`) cannot be embedded inside a `BaseMirrorActivity` — keep mirroring at **either** the Activity level **or** the Fragment level, never nested!\n2. **Additive Optical Waveguide Physics**:\n   - Pure black **`#000000`** is optically transparent. Set window & root background to `#000000`.\n   - Keep active lit pixel area **APL <= 40%** to prevent thermal throttling and waveguide glare.\n   - High-contrast text (`#FFFFFF`, `#38BDF8`, `#4ADE80`) at **>= 20sp** for comfortable reading in daylight.\n3. **Temple Touchpad & Ring Discrete Input**:\n   - There is **NO touchscreen** on the glasses. Do not rely on `OnTouchListener` coordinates or hover states.\n   - Map all user interactions to **`TempleAction`** events (Click, DoubleClick, LongClick, SlideForward, SlideBackward, SlideUp, SlideDown) and manage visible focus highlights explicitly (`FocusHolder` / discrete index state).\n4. **3D & Asset Budgets (if embedding 3D / Unity)**:\n   - Scene <= `60,000` tris · Single asset <= `15,000` tris · Draw Calls <= `50` · Skin Bones <= `32` · Max Texture `1024px` (POT, ASTC/ETC2) · Realtime Shadows **OFF**.\n\n## 2. Step-by-Step Build Workflow for AI Agents\n\n### Step 1: Decide Native Android ARDK vs. Unity OpenXR\n- **2D HUD / AI Assistant / Translation / Teleprompter / Camera Vision**: Use **Native Android ARDK (Kotlin)** (`templates/rayneo-x3-starter/`). Fastest cold start, lowest power draw.\n- **Spatial 3D Game / Interactive 3D Object**: Route to `skills/unity-openxr-glasses/SKILL.md` with RayNeo OpenXR ARDK (`com.unity.xr.rayneo.openxr`).\n\n### Step 2: Configure Android Project (`minSdk 31`, `arm64-v8a`)\n- Download the official RayNeo ARDK `.aar` packages from RayNeo Open Platform (`https://open.rayneo.com/`) and place them in `app/libs/`.\n- Declare `abiFilters += \"arm64-v8a\"` in `app/build.gradle.kts`.\n- Lock activity orientation to `landscape` and use a pure-black full-screen theme in `AndroidManifest.xml`.\n\n### Step 3: Implement Dual-Eye UI + `TempleAction` Navigation\nRead `references/api-patterns.md` for exact verified code:\n1. Author your layout once for a single eye (`640×480` mental canvas) with `#000000` background.\n2. Mirror it via `BaseMirrorActivity` (or `MirrorContainerView`).\n3. Collect `templeActionViewModel.state` (or override hardware `KeyEvent` fallback for desktop testing) to map `SlideForward`/`SlideBackward`/`Click`/`DoubleClick` to your app actions.\n4. Double-click or SlideDown should cleanly return/exit (`finish()`), following RayNeo OS ergonomics.\n\n### Step 4: Verify on RayNeo Emulator or Real Glasses via ADB\n```bash\n# 1. Build APK\n./gradlew assembleDebug\n\n# 2. Check GlassLab project & asset budgets\nnpx glasslab check-project ./my-rayneo-app --device rayneo-x3\n\n# 3. Install to RayNeo Emulator or USB-connected glasses (appears in App Lab)\nadb devices\nadb install -r app/build/outputs/apk/debug/app-debug.apk\n```\n\n## 3. Troubleshooting Playbook\n\n| Symptom | Root Cause | Fix |\n|---|---|---|\n| UI splits in half across left & right eyes | Activity extends vanilla `AppCompatActivity` without binocular mirroring | Extend `BaseMirrorActivity` or wrap content inside `MirrorContainerView` |\n| Double-vision / misaligned depth in Fragment | Nested `BaseMirrorFragment` inside `BaseMirrorActivity` | Use mirroring at Activity level OR Fragment level only, never both |\n| APK installs but crashes on launch (`UnsatisfiedLinkError`) | Missing `arm64-v8a` ABI or wrong ARDK `.aar` version | Enforce `ndk { abiFilters += listOf(\"arm64-v8a\") }` and match ARDK version to glasses OS |\n| Temple swipe does nothing | Listening to Android `View.OnTouchListener` instead of `TempleAction` / `KeyEvent` | Subscribe to `TempleAction` flow (with `DPAD_LEFT/RIGHT/CENTER` fallback for emulator) |\n| Glasses heat up quickly & screen looks hazy | White/light gray card backgrounds raising APL > 50% | Switch root & card fills to `#000000`, use crisp `2dp` high-contrast outlines only |\n\n## 4. Reference Files\n- Verified RayNeo ARDK code patterns: `references/api-patterns.md`\n- Runnable Kotlin + XML starter: `templates/rayneo-x3-starter/`\n- Official docs: https://open.rayneo.com/ · https://rayneo-en.gitbook.io/rayneo-devdoc/x-series/android-sdk\n",
+      "references": [
+        {
+          "name": "api-patterns.md",
+          "content": "# RayNeo X3 / X-Series — Verified Android ARDK Patterns\n\n## 1. Gradle Setup (`app/build.gradle.kts`)\n\nPlace the official RayNeo ARDK `.aar` files downloaded from `https://open.rayneo.com/` inside `app/libs/`.\n\n```kotlin\nplugins {\n    id(\"com.android.application\")\n    id(\"org.jetbrains.kotlin.android\")\n}\n\nandroid {\n    namespace = \"com.glasslab.rayneo.starter\"\n    compileSdk = 34\n\n    defaultConfig {\n        applicationId = \"com.glasslab.rayneo.starter\"\n        minSdk = 31\n        targetSdk = 34\n        versionCode = 1\n        versionName = \"1.0.0\"\n\n        ndk {\n            abiFilters += listOf(\"arm64-v8a\")\n        }\n    }\n\n    buildFeatures {\n        viewBinding = true\n    }\n}\n\ndependencies {\n    implementation(fileTree(mapOf(\"dir\" to \"libs\", \"include\" to listOf(\"*.aar\", \"*.jar\"))))\n    implementation(\"androidx.core:core-ktx:1.13.1\")\n    implementation(\"androidx.appcompat:appcompat:1.7.0\")\n    implementation(\"androidx.lifecycle:lifecycle-runtime-ktx:2.8.6\")\n    implementation(\"org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0\")\n}\n```\n\n## 2. Binocular Mirrored Activity + `TempleAction` Pattern\n\nWhen RayNeo ARDK `.aar` is linked, extend `BaseMirrorActivity<ActivityMainBinding>()` and observe `templeActionViewModel.state`:\n\n```kotlin\npackage com.glasslab.rayneo.starter\n\nimport android.os.Bundle\nimport androidx.lifecycle.Lifecycle\nimport androidx.lifecycle.lifecycleScope\nimport androidx.lifecycle.repeatOnLifecycle\nimport com.ffalcon.mercury.android.sdk.touch.TempleAction\nimport com.ffalcon.mercury.android.sdk.ui.activity.BaseMirrorActivity\nimport com.glasslab.rayneo.starter.databinding.ActivityMainBinding\nimport kotlinx.coroutines.launch\n\nclass MainActivity : BaseMirrorActivity<ActivityMainBinding>() {\n\n    private val slides = listOf(\n        \"1/3 · RayNeo X3 HUD\\nSlide temple forward/back to navigate.\",\n        \"2/3 · Optical Rule\\nUse #000000 background and keep APL <= 40%.\",\n        \"3/3 · Input Rule\\nTap temple to confirm, double-tap to exit.\"\n    )\n    private var currentIndex = 0\n\n    override fun onCreate(savedInstanceState: Bundle?) {\n        super.onCreate(savedInstanceState)\n        renderSlide()\n\n        lifecycleScope.launch {\n            repeatOnLifecycle(Lifecycle.State.RESUMED) {\n                templeActionViewModel.state.collect { action ->\n                    when (action) {\n                        is TempleAction.SlideForward -> {\n                            currentIndex = (currentIndex + 1) % slides.size\n                            renderSlide()\n                        }\n                        is TempleAction.SlideBackward -> {\n                            currentIndex = (currentIndex - 1 + slides.size) % slides.size\n                            renderSlide()\n                        }\n                        is TempleAction.Click -> {\n                            // Trigger primary action for focused item\n                            mBindingPair.updateView {\n                                tvStatus.text = \"CONFIRMED · ITEM ${currentIndex + 1}\"\n                            }\n                        }\n                        is TempleAction.DoubleClick -> finish()\n                        else -> Unit\n                    }\n                }\n            }\n        }\n    }\n\n    private fun renderSlide() {\n        mBindingPair.updateView {\n            tvTitle.text = \"GLASSLAB RAYNEO HUD\"\n            tvBody.text = slides[currentIndex]\n            tvStatus.text = \"SLIDE ${currentIndex + 1}/${slides.size}\"\n        }\n    }\n}\n```\n\n> **Key ARDK Rule**: Always mutate UI through `mBindingPair.updateView { ... }` so both left and right eye view trees stay 100% synchronized!\n\n## 3. Optical Waveguide Safe Layout (`res/layout/activity_main.xml`)\n\n- Root background MUST be `#000000` (transparent on waveguide).\n- Use `>= 20sp` high-contrast text and generous `24dp` safe margins away from optical edges.\n\n```xml\n<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<LinearLayout xmlns:android=\"http://schemas.android.com/apk/res/android\"\n    android:layout_width=\"match_parent\"\n    android:layout_height=\"match_parent\"\n    android:background=\"#000000\"\n    android:gravity=\"center_vertical\"\n    android:orientation=\"vertical\"\n    android:padding=\"28dp\">\n\n    <TextView\n        android:id=\"@+id/tvTitle\"\n        android:layout_width=\"wrap_content\"\n        android:layout_height=\"wrap_content\"\n        android:text=\"GLASSLAB RAYNEO HUD\"\n        android:textColor=\"#38BDF8\"\n        android:textSize=\"16sp\"\n        android:textStyle=\"bold\" />\n\n    <TextView\n        android:id=\"@+id/tvBody\"\n        android:layout_width=\"match_parent\"\n        android:layout_height=\"wrap_content\"\n        android:layout_marginTop=\"14dp\"\n        android:lineSpacingExtra=\"6dp\"\n        android:text=\"Ready for binocular waveguide rendering.\"\n        android:textColor=\"#FFFFFF\"\n        android:textSize=\"22sp\"\n        android:textStyle=\"bold\" />\n\n    <TextView\n        android:id=\"@+id/tvStatus\"\n        android:layout_width=\"wrap_content\"\n        android:layout_height=\"wrap_content\"\n        android:layout_marginTop=\"18dp\"\n        android:text=\"SLIDE 1/3 · TAP TO CONFIRM\"\n        android:textColor=\"#4ADE80\"\n        android:textSize=\"14sp\" />\n</LinearLayout>\n```\n"
+        }
+      ]
+    },
+    {
+      "id": "unity-openxr-glasses",
+      "title": "Unity OpenXR Cross-Device 3D (Quest / PICO / XREAL / VITURE)",
+      "titleZh": "Unity OpenXR 跨品牌 3D（Quest 3 / PICO 4 Ultra / XREAL / VITURE）",
+      "stack": "Unity C# + OpenXR + XRI + URP Mobile",
+      "templateDir": "unity-openxr-starter",
+      "devicesCovered": [
+        "quest-webxr",
+        "pico-4-ultra",
+        "xreal-sbs",
+        "viture-xr",
+        "samsung-android-xr"
+      ],
+      "skillMd": "---\nname: glasslab-unity-openxr-glasses\ntier: t1-deep\ndescription: Executable cross-device Unity OpenXR + XR Interaction Toolkit (XRI) AI development skill covering Meta Quest 3, PICO 4 Ultra, XREAL One/Air, VITURE Pro/Luma, and Android XR headsets from one shared C# codebase.\n---\n\n# Unity OpenXR Cross-Device 3D Glasses & Headsets — Executable AI Skill (T1)\n\n> **Verified Stack**: Unity 2022.3 LTS / Unity 6 (`URP Mobile`) · `com.unity.xr.openxr` · `com.unity.xr.interaction.toolkit` (XRI 3.x) · `com.unity.xr.hands` · Vulkan + Single-Pass Instanced · IL2CPP `arm64-v8a`.\n> **Vendor Adapters**: Quest 3 (`com.unity.xr.meta-openxr`), PICO 4 Ultra (PICO Unity Integration SDK 3.x), XREAL (XREAL SDK 3.x), VITURE (`com.viture.xr`), Android XR (`com.unity.xr.androidxr-openxr`).\n> **Template Available**: `templates/unity-openxr-starter/` (run `glasslab init --skill unity-openxr-glasses --with-template`).\n\n## 1. Write-Once Architecture (Stop Maintaining 4 Separate Unity Projects)\n\nKeep **95% of gameplay, UI, and 3D assets hardware-agnostic** using Unity's standard OpenXR + XRI layer, and isolate vendor differences into a thin build-target adapter (`references/vendor-adapters.md`):\n\n- **Rendering**: Always use **URP Mobile (`Mobile_RPAsset`)** with **Vulkan**, **Single-Pass Instanced (Multiview)** stereo rendering, **SRP Batcher ON**, and **Realtime Cast Shadows OFF** (bake lightmaps / blob shadows instead).\n- **Camera Background**:\n  - For **Optical See-Through / AR Passthrough** (XREAL, VITURE, RayNeo, Quest/PICO MR Passthrough): set `Camera.clearFlags = CameraClearFlags.SolidColor` and `backgroundColor = new Color(0f, 0f, 0f, 0f)` (`#000000` with `0` alpha).\n- **Input Abstraction**:\n  - Bind actions through Unity **Input System + XR Interaction Toolkit** (`XRI Default Input Actions`) rather than hardcoding Oculus/PICO/XREAL SDK controller calls inside gameplay scripts.\n- **Android Build Settings**:\n  - Scripting Backend: **IL2CPP** (Mono will fail on PICO 3.1+ and Quest store checks).\n  - Target Architectures: **`ARM64` (`arm64-v8a`) ONLY** (disable ARMv7).\n\n## 2. Hard Per-Device 3D Budgets (Enforced by GlassLab)\n\nWhen targeting multiple devices from one scene, author against the **lowest common target** you plan to ship on (or use LOD groups):\n\n| Target Device | Max Scene Tris | Max Single Asset | Max Draw Calls | Max Bones | Max Texture | Target FPS |\n|---|---:|---:|---:|---:|---:|---:|\n| **Quest 3** (`quest-webxr`) | `150,000` | `35,000` | `100` | `64` | `2048px` (ASTC) | `90 Hz` |\n| **PICO 4 Ultra** (`pico-4-ultra`) | `150,000` | `35,000` | `100` | `64` | `2048px` (ASTC) | `90 Hz` |\n| **XREAL One / Air** (`xreal-sbs`) | `100,000` | `25,000` | `80` | `48` | `1024px` (ASTC) | `60–90 Hz` |\n| **VITURE Pro / Luma** (`viture-xr`) | `100,000` | `25,000` | `80` | `48` | `1024px` (ASTC) | `60–120 Hz` |\n| **Android XR Headset** (`samsung-android-xr`) | `200,000` | `50,000` | `120` | `64` | `2048px` (ASTC) | `90 Hz` |\n\n## 3. Step-by-Step Build & Self-Check Workflow for AI Agents\n\n### Step 1: Initialize Project & Pick Vendor Adapter\n1. Start from `templates/unity-openxr-starter/Packages/manifest.json` (contains OpenXR + XRI + XR Hands + URP).\n2. Read `references/vendor-adapters.md` and add ONLY the active vendor plugin package(s) the user needs (Quest, PICO, XREAL, VITURE, or Android XR).\n3. Copy `unity/Assets/Editor/GlassLabBudgetValidator.cs` into `Assets/Editor/` so Unity Editor has a built-in **GlassLab → Validate Scene Budgets** menu item.\n\n### Step 2: Implement Gameplay Against Unified Rig\n- Use `CrossDeviceGlassesRig.cs` (from starter template) to configure transparent `#000000` clear color for AR glasses, lock target frame rate, and keep world-space Canvas UI at `1.2m–2.0m` comfort distance (`~0.001` canvas scale) so users never suffer vergence-accommodation eye strain.\n\n### Step 3: Run Automated Pre-Build Audits (Zero Guesswork)\nBefore building an APK, run GlassLab CLI checks from the project root:\n```bash\n# Audit every .glb/.png asset against your target device\nnpx glasslab check-asset Assets/Models/hero.glb --device quest-webxr\n\n# Audit Unity Packages/manifest.json, ProjectSettings & assets together\nnpx glasslab check-project . --device pico-4-ultra\n```\nIn Unity Editor, open **Tools → GlassLab → Validate Scene Budgets**, select the target device, and resolve all `FAIL` items (oversized textures, realtime shadow casters, over-budget triangles/bones).\n\n### Step 4: Build & Deploy via ADB\n```bash\nadb devices\nadb install -r Builds/GlassLabXR.apk\n```\n\n## 4. Troubleshooting Playbook\n\n| Symptom | Root Cause | Fix |\n|---|---|---|\n| Black screen or crash on PICO 4 Ultra | Built with Mono or `ARMv7` enabled (PICO SDK 3.1+ requires 64-bit `arm64-v8a`) | Switch Scripting Backend to **IL2CPP** and check **ARM64** only |\n| Frame rate drops below 60 FPS on XREAL / VITURE | URP Cast Shadows enabled or Multi-Pass stereo rendering active | Disable Cast Shadows in `Mobile_RPAsset`, enable **Single-Pass Instanced** + **SRP Batcher** |\n| Skybox blocks real-world view on AR glasses | Camera Clear Flags left on `Skybox` instead of transparent black | Set `CameraClearFlags.SolidColor` with `new Color(0, 0, 0, 0)` |\n| World-space UI causes eye fatigue / double vision | Canvas placed `< 0.7m` from camera | Keep HUD/panels at `1.2m–2.0m` distance and avoid full-bleed bright panels |\n| Hands / controllers don't respond across Quest & PICO | Hardcoded vendor input API (`OVRInput` / `PXR_Input`) | Route input through Unity Input System + XRI `InputActionProperty` |\n\n## 5. Reference Files\n- Vendor UPM package IDs & adapter configs: `references/vendor-adapters.md`\n- Starter Unity package manifest & C# scripts: `templates/unity-openxr-starter/`\n- Unity Editor live scene validator: `unity/Assets/Editor/GlassLabBudgetValidator.cs`\n",
+      "references": [
+        {
+          "name": "vendor-adapters.md",
+          "content": "# Unity OpenXR Vendor Adapters (Quest 3 · PICO 4 Ultra · XREAL · VITURE · Android XR)\n\nUse the shared core packages (`com.unity.xr.openxr`, `com.unity.xr.interaction.toolkit`, `com.unity.xr.hands`, `com.unity.render-pipelines.universal`) and enable the specific vendor adapter below.\n\n## 1. Meta Quest 3 (`quest-webxr`)\n- **UPM Package**: `\"com.unity.xr.meta-openxr\": \"2.5.0\"` (or Meta XR All-in-One SDK via Asset Store / UPM).\n- **Graphics**: Vulkan + Single-Pass Instanced + Fixed Foveated Rendering (Medium/High).\n- **Simulator**: Meta XR Simulator (runs inside Unity Play Mode on Windows/macOS).\n- **Docs**: https://developers.meta.com/horizon/documentation/unity/unity-perf/\n\n## 2. PICO 4 Ultra (`pico-4-ultra`)\n- **SDK**: PICO Unity Integration SDK 3.x / PICO OpenXR SDK 1.3 (`com.unity.xr.picoxr` via PICO Developer Portal).\n- **Hard Requirement**: **IL2CPP + `arm64-v8a` only** (32-bit dropped since SDK 3.1.0).\n- **MR & Hands**: Supports Sense Pack spatial anchors, VST passthrough, and 60Hz hand tracking.\n- **Simulator**: PICO Emulator in Unity Editor.\n- **Docs**: https://developer.picoxr.com/document/unity/\n\n## 3. XREAL One / Air (`xreal-sbs`)\n- **SDK**: XREAL SDK 3.x Unity XR Plugin (download tarball from `https://developer.xreal.com/`).\n- **Display**: Dual `1920×1080` Micro-OLED (`3840×1080` Full-SBS). Set Camera Clear Color to `#000000` alpha `0` for optical see-through.\n- **Input**: Phone-as-3DoF-laser-pointer or XREAL Beam Pro controller; keep UI hit targets large (`>= 48dp` equivalent at `1.5m`).\n- **Budget**: `<= 100,000` scene tris, `<= 80` draw calls, `<= 1024px` textures.\n\n## 4. VITURE Pro / Luma / Beast XR (`viture-xr`)\n- **UPM Package**: `com.viture.xr` (VITURE XR SDK for Unity from `https://www.viture.com/developer/unity-sdk/unity`).\n- **Required URP Tweak**: Use `Mobile_RPAsset` with **Cast Shadows disabled**, pair with `com.unity.xr.interaction.toolkit` + `com.unity.xr.hands`.\n- **Display**: `1920×1080` / `3840×1080` SBS (Beast up to `1200p` / `120Hz`). Clear color `#000000` alpha `0`.\n\n## 5. Android XR Headsets (`samsung-android-xr`)\n- **UPM Package**: `\"com.unity.xr.androidxr-openxr\": \"1.3.0-pre.2\"` (Unity 6+ recommended).\n- **Graphics**: Vulkan + URP + Foveated Rendering + OpenXR hand/eye interaction profiles.\n- **Simulator**: Android Studio Android XR Emulator.\n- **Docs**: https://developer.android.com/develop/xr/unity\n"
+        }
+      ]
+    }
+  ],
+  "profiles": [
+    {
+      "schemaVersion": "2.0.0",
+      "id": "apple-vision-pro",
+      "name": "Apple Vision Pro (visionOS)",
+      "nameZh": "Apple Vision Pro（visionOS 空间计算）",
+      "vendor": "Apple",
+      "region": "global",
+      "lastVerified": "2026-12-17",
+      "summaryEn": "Flagship dual micro-OLED spatial computer powered by Apple Silicon + R1; native development via SwiftUI, RealityKit, ARKit, or Unity PolySpatial.",
+      "summaryZh": "旗舰级双目 Micro-OLED 空间计算头显（Apple Silicon + R1），原生采用 SwiftUI / RealityKit / ARKit 或 Unity PolySpatial 开发。",
+      "category": "spatial-xr",
+      "runtimeMode": "native-unity-android",
+      "tier": "v1-full",
+      "display": {
+        "width": 3660,
+        "height": 3200,
+        "orientation": "landscape",
+        "colorModel": "full-color",
+        "sbsMode": "none",
+        "safeMarginPercent": 4,
+        "notes": "Dual custom micro-OLED (~23M total pixels, 90/96/100Hz). Native Metal / RealityKit rendering with dynamic foveated rendering."
+      },
+      "optical": {
+        "waveguide": false,
+        "blendMode": "normal",
+        "blackIsTransparent": false,
+        "fovDiagonalDeg": 100,
+        "colorDepthBits": 10,
+        "maxAplPercent": 100,
+        "minFontArcmin": 18,
+        "opticalConstraints": [
+          "Use visionOS glass material & dynamic scale; keep primary windows comfortably centered at ~1.5m–2.0m.",
+          "Eye-tracking + indirect pinch is the primary input model—provide clear hover effects via visionOS system highlight rather than custom pointer cursors.",
+          "Prefer USDZ / Reality Composer Pro assets with physically based materials and baked lighting."
+        ],
+        "ambientOpacity": {
+          "darkRoom": 1,
+          "office": 1,
+          "brightOutdoor": 1,
+          "nightStreet": 1
+        }
+      },
+      "visualAssetBudgets": {
+        "supports3D": true,
+        "maxSceneTriangles": 500000,
+        "maxSingleAssetTriangles": 100000,
+        "maxDrawCalls": 250,
+        "maxMaterialsPerAsset": 8,
+        "maxBonesPerMesh": 128,
+        "maxTextureDimensionPx": 4096,
+        "requirePowerOfTwoTextures": true,
+        "preferredTextureCompression": [
+          "ASTC",
+          "KTX2/Basis"
+        ],
+        "maxAssetFileSizeKB": 30720,
+        "maxVramBudgetMB": 2048,
+        "allowRealtimeShadows": true
+      },
+      "nativeSdk": {
+        "platform": "visionos-realitykit",
+        "sdkName": "visionOS SDK (SwiftUI + RealityKit + ARKit) / Unity PolySpatial",
+        "recommendedEngines": [
+          "Xcode + SwiftUI + RealityKit",
+          "Unity 6 (PolySpatial)"
+        ],
+        "graphicsApis": [
+          "Metal"
+        ],
+        "requiredAbi": [
+          "arm64"
+        ],
+        "requiredUnityPackages": [
+          "com.unity.polyspatial.visionos"
+        ],
+        "requiredAndroidFeatures": [],
+        "officialSimulator": "Xcode visionOS Simulator (macOS Apple Silicon)",
+        "deployCommand": "Build & Run via Xcode to Apple Vision Pro / visionOS Simulator"
+      },
+      "budgets": {
+        "maxBrightPixelRatio": 1,
+        "targetFps": 90
+      },
+      "input": {
+        "primary": [
+          "hand-tracking"
+        ],
+        "hoverSupported": false,
+        "passwordEntryAllowed": true,
+        "keyMap": {
+          "select": "pinch",
+          "back": "crown"
+        }
+      },
+      "permissions": {
+        "camera": "blocked",
+        "microphone": "allowed",
+        "webMcpSupported": false,
+        "webXrRequired": false
+      },
+      "auditRules": [
+        {
+          "id": "visionos-no-hover",
+          "severity": "warn",
+          "check": "no-hover-dependency",
+          "description": "Use visionOS hoverEffect system states rather than desktop mouse hover."
+        }
+      ],
+      "officialDocs": [
+        {
+          "title": "Apple visionOS Developer Documentation",
+          "url": "https://developer.apple.com/documentation/visionOS"
+        }
+      ]
+    },
+    {
+      "schemaVersion": "2.0.0",
+      "id": "brilliant-frame",
+      "name": "Brilliant Labs Frame / Halo (Open-Source Lua)",
+      "nameZh": "Brilliant Labs Frame / Halo（开源 Lua 极客眼镜）",
+      "vendor": "Brilliant Labs",
+      "region": "global",
+      "lastVerified": "2026-12-17",
+      "summaryEn": "Open-source hacker smart glasses (640x400 16-color micro-OLED) running an on-device Lua VM driven over BLE via Python, Flutter, or WebBluetooth.",
+      "summaryZh": "全开源极客智能眼镜（640×400 16 色 Micro-OLED），内置 Lua 虚拟机，支持通过蓝牙用 Python / Flutter / WebBluetooth 直接推代码运行。",
+      "category": "monocular-hud",
+      "runtimeMode": "native-ble-firmware",
+      "tier": "v1-full",
+      "display": {
+        "width": 640,
+        "height": 400,
+        "orientation": "landscape",
+        "colorModel": "full-color",
+        "sbsMode": "none",
+        "safeMarginPercent": 5,
+        "notes": "640x400 micro-OLED capable of rendering up to 16 palette colors simultaneously via frame.display Lua API."
+      },
+      "optical": {
+        "waveguide": true,
+        "blendMode": "screen",
+        "blackIsTransparent": true,
+        "fovDiagonalDeg": 20,
+        "colorDepthBits": 4,
+        "maxAplPercent": 35,
+        "minFontArcmin": 22,
+        "opticalConstraints": [
+          "Palette limited to 16 colors at once (4-bit indexed color); quantize bitmaps before sending over BLE.",
+          "High static brightness increases OLED burn-in risk; use frame.display.power_save(true) when idle.",
+          "On-device camera and microphone are directly scriptable via frame.camera and frame.microphone."
+        ],
+        "ambientOpacity": {
+          "darkRoom": 0.95,
+          "office": 0.8,
+          "brightOutdoor": 0.5,
+          "nightStreet": 0.88
+        }
+      },
+      "visualAssetBudgets": {
+        "supports3D": false,
+        "maxSceneTriangles": 0,
+        "maxSingleAssetTriangles": 0,
+        "maxDrawCalls": 8,
+        "maxMaterialsPerAsset": 1,
+        "maxBonesPerMesh": 0,
+        "maxTextureDimensionPx": 400,
+        "requirePowerOfTwoTextures": false,
+        "preferredTextureCompression": [
+          "4-bit-Indexed-Bitmap"
+        ],
+        "maxAssetFileSizeKB": 48,
+        "maxVramBudgetMB": 2,
+        "allowRealtimeShadows": false
+      },
+      "nativeSdk": {
+        "platform": "brilliant-lua",
+        "sdkName": "Brilliant SDK (Python / Flutter / WebBluetooth) + On-Device Lua VM",
+        "recommendedEngines": [
+          "Python Host + Lua VM",
+          "Flutter Mobile + Lua VM",
+          "VSCode AR Studio Extension"
+        ],
+        "graphicsApis": [
+          "Lua 16-Color Vector/Bitmap Canvas"
+        ],
+        "requiredAbi": [],
+        "requiredUnityPackages": [],
+        "requiredAndroidFeatures": [
+          "android.hardware.bluetooth_le"
+        ],
+        "officialSimulator": "VSCode AR Studio Extension + Physical Frame over BLE",
+        "deployCommand": "Push Lua scripts over Bluetooth LE via brilliant_sdk"
+      },
+      "budgets": {
+        "maxImageWidthPx": 640,
+        "maxImageHeightPx": 400,
+        "maxBrightPixelRatio": 0.35,
+        "targetFps": 20
+      },
+      "input": {
+        "primary": [
+          "temple-tap"
+        ],
+        "hoverSupported": false,
+        "passwordEntryAllowed": false,
+        "keyMap": {
+          "select": "tap"
+        }
+      },
+      "permissions": {
+        "camera": "allowed",
+        "microphone": "allowed",
+        "webMcpSupported": false,
+        "webXrRequired": false
+      },
+      "auditRules": [
+        {
+          "id": "frame-bright-ratio",
+          "severity": "fail",
+          "check": "bright-pixel-ratio",
+          "description": "Keep bright pixels <= 35% to prevent OLED burn-in and conserve BLE battery."
+        }
+      ],
+      "officialDocs": [
+        {
+          "title": "Brilliant Labs Frame Lua API Reference",
+          "url": "https://docs.brilliant.xyz/frame/frame-sdk-lua/"
+        },
+        {
+          "title": "Brilliant Labs Open-Source SDK (GitHub)",
+          "url": "https://github.com/brilliantlabsAR/brilliant_sdk"
+        }
+      ]
+    },
+    {
+      "schemaVersion": "2.0.0",
+      "id": "even-g2",
+      "name": "Even Realities G2 (Even Hub BLE)",
+      "nameZh": "Even Realities G2（BLE 固件容器）",
+      "vendor": "Even Realities",
+      "region": "global",
+      "lastVerified": "2026-12-17",
+      "summaryEn": "Dual micro-LED 4-bit green monochrome HUD glasses (576x288) using strict 4-container BLE firmware protocol & LVGL simulator.",
+      "summaryZh": "双目 4-bit 16 级灰阶绿光波导眼镜（576×288），采用严格的 4 容器 BLE 固件协议与官方 LVGL 模拟器。",
+      "category": "binocular-mono-hud",
+      "runtimeMode": "native-ble-firmware",
+      "tier": "v1-full",
+      "display": {
+        "width": 576,
+        "height": 288,
+        "orientation": "landscape",
+        "colorModel": "green-4bit-16",
+        "sbsMode": "none",
+        "safeMarginPercent": 5,
+        "notes": "Dual micro-LED green monochrome (4-bit / 16 shades). Strict firmware container protocol over BLE—no 3D, no CSS/DOM."
+      },
+      "optical": {
+        "waveguide": true,
+        "blendMode": "screen",
+        "blackIsTransparent": true,
+        "fovDiagonalDeg": 25,
+        "colorDepthBits": 4,
+        "maxAplPercent": 30,
+        "minFontArcmin": 24,
+        "opticalConstraints": [
+          "4-bit monochrome green (16 greyscale levels 0x0–0xF; 0x0 is transparent/off).",
+          "Maximum 4 firmware containers per screen; image bitmaps strictly 20–200px wide by 20–100px tall.",
+          "~60KB BLE frame takes ~500ms to transmit; avoid animations or rapid bitmap redraws."
+        ],
+        "ambientOpacity": {
+          "darkRoom": 0.95,
+          "office": 0.75,
+          "brightOutdoor": 0.42,
+          "nightStreet": 0.85
+        }
+      },
+      "visualAssetBudgets": {
+        "supports3D": false,
+        "maxSceneTriangles": 0,
+        "maxSingleAssetTriangles": 0,
+        "maxDrawCalls": 4,
+        "maxMaterialsPerAsset": 1,
+        "maxBonesPerMesh": 0,
+        "maxTextureDimensionPx": 200,
+        "requirePowerOfTwoTextures": false,
+        "preferredTextureCompression": [
+          "1-bit/4-bit-BMP",
+          "PNG-4bit"
+        ],
+        "maxAssetFileSizeKB": 60,
+        "maxVramBudgetMB": 2,
+        "allowRealtimeShadows": false
+      },
+      "nativeSdk": {
+        "platform": "ble-firmware",
+        "sdkName": "@evenrealities/even_hub_sdk + @evenrealities/evenhub-cli",
+        "recommendedEngines": [
+          "Even Hub TypeScript SDK (BLE Container Protocol)"
+        ],
+        "graphicsApis": [
+          "LVGL 4-bit Firmware Container"
+        ],
+        "requiredAbi": [],
+        "requiredUnityPackages": [],
+        "requiredAndroidFeatures": [
+          "android.hardware.bluetooth_le"
+        ],
+        "officialSimulator": "npx @evenrealities/evenhub-simulator (Official LVGL Binary)",
+        "deployCommand": "npx @evenrealities/evenhub-cli push"
+      },
+      "budgets": {
+        "minImageWidthPx": 20,
+        "maxImageWidthPx": 200,
+        "minImageHeightPx": 20,
+        "maxImageHeightPx": 100,
+        "maxContainersPerPage": 4,
+        "maxTextCharsStartup": 1000,
+        "maxBrightPixelRatio": 0.3,
+        "bleFrameTransferMs": 500
+      },
+      "input": {
+        "primary": [
+          "temple-tap",
+          "ring"
+        ],
+        "hoverSupported": false,
+        "passwordEntryAllowed": false,
+        "keyMap": {
+          "select": "click",
+          "back": "context_menu",
+          "next": "down",
+          "prev": "up",
+          "longPress": "long_press"
+        }
+      },
+      "permissions": {
+        "camera": "blocked",
+        "microphone": "companion-only",
+        "webMcpSupported": false,
+        "webXrRequired": false
+      },
+      "auditRules": [
+        {
+          "id": "g2-container-limit",
+          "severity": "fail",
+          "check": "container-count-limit",
+          "description": "Each Even G2 page may declare at most 4 firmware containers."
+        },
+        {
+          "id": "g2-image-bounds",
+          "severity": "fail",
+          "check": "image-dimensions",
+          "description": "Image containers must be 20-200px wide and 20-100px tall, matching exact asset size."
+        },
+        {
+          "id": "g2-no-password",
+          "severity": "fail",
+          "check": "no-password-input",
+          "description": "No text/password entry on glasses; configure auth in companion settings."
+        }
+      ],
+      "officialDocs": [
+        {
+          "title": "Even Hub UI/UX Design Guidelines",
+          "url": "https://hub.evenrealities.com/docs/build/design-guidelines"
+        },
+        {
+          "title": "Even Hub Simulator Documentation",
+          "url": "https://hub.evenrealities.com/docs/test/simulator"
+        }
+      ]
+    },
+    {
+      "schemaVersion": "2.0.0",
+      "id": "inmo-air3",
+      "name": "INMO Air3 (Standalone Android AR)",
+      "nameZh": "影目 INMO Air3（一体式全彩 AR）",
+      "vendor": "INMO",
+      "region": "china-first",
+      "lastVerified": "2026-12-17",
+      "summaryEn": "Wireless standalone full-color Android AR glasses with official Unity SDK and community cross-glasses SDK support.",
+      "summaryZh": "无线一体式全彩阵列光波导 Android AR 眼镜，支持 Unity SDK 及开源跨品牌眼镜 SDK 接入。",
+      "category": "binocular-color-ar",
+      "runtimeMode": "native-unity-android",
+      "tier": "v1-preview",
+      "display": {
+        "width": 1920,
+        "height": 1080,
+        "orientation": "landscape",
+        "colorModel": "full-color",
+        "sbsMode": "none",
+        "safeMarginPercent": 6,
+        "notes": "Full-color optical waveguide running standalone Android OS; supports native Android APKs and Unity spatial apps."
+      },
+      "optical": {
+        "waveguide": true,
+        "blendMode": "screen",
+        "blackIsTransparent": true,
+        "fovDiagonalDeg": 36,
+        "colorDepthBits": 8,
+        "maxAplPercent": 45,
+        "minFontArcmin": 22,
+        "opticalConstraints": [
+          "Optical see-through waveguide: use pure black (#000000) background for transparent HUD/AR overlays.",
+          "Keep thermal load low on wireless standalone wearable SoC: avoid realtime shadows and heavy post-processing."
+        ],
+        "ambientOpacity": {
+          "darkRoom": 0.95,
+          "office": 0.82,
+          "brightOutdoor": 0.55,
+          "nightStreet": 0.9
+        }
+      },
+      "visualAssetBudgets": {
+        "supports3D": true,
+        "maxSceneTriangles": 65000,
+        "maxSingleAssetTriangles": 15000,
+        "maxDrawCalls": 55,
+        "maxMaterialsPerAsset": 3,
+        "maxBonesPerMesh": 32,
+        "maxTextureDimensionPx": 1024,
+        "requirePowerOfTwoTextures": true,
+        "preferredTextureCompression": [
+          "ASTC_6x6",
+          "ETC2"
+        ],
+        "maxAssetFileSizeKB": 4096,
+        "maxVramBudgetMB": 128,
+        "allowRealtimeShadows": false
+      },
+      "nativeSdk": {
+        "platform": "android-inmo",
+        "sdkName": "INMO Air3 Unity SDK / Android Native / xg-glass-sdk",
+        "recommendedEngines": [
+          "Unity 2022.3 LTS (URP)",
+          "Android Studio (Kotlin/Java)"
+        ],
+        "graphicsApis": [
+          "OpenGLES3",
+          "Vulkan"
+        ],
+        "requiredAbi": [
+          "arm64-v8a"
+        ],
+        "minAndroidApi": 30,
+        "requiredUnityPackages": [],
+        "requiredAndroidFeatures": [
+          "android.hardware.bluetooth_le"
+        ],
+        "officialSimulator": "ADB Physical Device / Community Simulator (xg-glass-sdk)",
+        "deployCommand": "adb install -r build/inmo-app.apk"
+      },
+      "budgets": {
+        "maxBrightPixelRatio": 0.45,
+        "targetFps": 60
+      },
+      "input": {
+        "primary": [
+          "ring",
+          "temple-tap"
+        ],
+        "hoverSupported": false,
+        "passwordEntryAllowed": false,
+        "keyMap": {
+          "select": "Enter",
+          "back": "Escape",
+          "next": "ArrowRight",
+          "prev": "ArrowLeft"
+        }
+      },
+      "permissions": {
+        "camera": "allowed",
+        "microphone": "allowed",
+        "webMcpSupported": false,
+        "webXrRequired": false
+      },
+      "auditRules": [
+        {
+          "id": "inmo-bright-ratio",
+          "severity": "fail",
+          "check": "bright-pixel-ratio",
+          "description": "Keep bright pixel ratio <= 45% with #000000 transparent background."
+        }
+      ],
+      "officialDocs": [
+        {
+          "title": "Smart Glasses SDK Developer Guide (INMO Air3)",
+          "url": "https://www.smartglasses.today/developer-guide"
+        },
+        {
+          "title": "HKUST Spark xg-glass-sdk (Cross-Brand Glasses SDK)",
+          "url": "https://github.com/hkust-spark/xg-glass-sdk"
+        }
+      ]
+    },
+    {
+      "schemaVersion": "2.0.0",
+      "id": "meta-rayban-display",
+      "name": "Meta Ray-Ban Display (DAT / WebMCP)",
+      "nameZh": "Meta Ray-Ban Display（单目全彩波导）",
+      "vendor": "Meta",
+      "region": "us-eu",
+      "lastVerified": "2026-12-17",
+      "summaryEn": "Monocular 600x600 full-color waveguide glasses controlled via temple touchpad & Neural Band, powered by Meta DAT & WebMCP.",
+      "summaryZh": "单目 600×600 全彩光波导眼镜，支持镜腿触控与神经腕带输入，通过 Meta Wearables DAT 与 WebMCP 开发。",
+      "category": "monocular-hud",
+      "runtimeMode": "companion-webapp",
+      "tier": "v1-full",
+      "display": {
+        "width": 600,
+        "height": 600,
+        "orientation": "square",
+        "colorModel": "full-color",
+        "sbsMode": "none",
+        "safeMarginPercent": 6,
+        "notes": "Monocular 600x600 color optical waveguide accessed via Meta Wearables DAT / HTTPS WebApp & WebMCP."
+      },
+      "optical": {
+        "waveguide": true,
+        "blendMode": "screen",
+        "blackIsTransparent": true,
+        "fovDiagonalDeg": 20,
+        "colorDepthBits": 8,
+        "maxAplPercent": 35,
+        "minFontArcmin": 22,
+        "opticalConstraints": [
+          "Monocular full-color waveguide: #000000 is transparent; keep APL (bright pixel area) <= 35% to prevent eye fatigue and battery drain.",
+          "Avoid thin 1px high-saturation red/blue lines that cause waveguide chromatic fringing.",
+          "Do not render 3D WebGL scenes; keep visuals to crisp 2D cards, <= 600x600px images, and <= 70,000px videos."
+        ],
+        "ambientOpacity": {
+          "darkRoom": 0.95,
+          "office": 0.78,
+          "brightOutdoor": 0.48,
+          "nightStreet": 0.85
+        }
+      },
+      "visualAssetBudgets": {
+        "supports3D": false,
+        "maxSceneTriangles": 0,
+        "maxSingleAssetTriangles": 0,
+        "maxDrawCalls": 12,
+        "maxMaterialsPerAsset": 1,
+        "maxBonesPerMesh": 0,
+        "maxTextureDimensionPx": 600,
+        "requirePowerOfTwoTextures": false,
+        "preferredTextureCompression": [
+          "WebP",
+          "PNG"
+        ],
+        "maxAssetFileSizeKB": 512,
+        "maxVramBudgetMB": 24,
+        "allowRealtimeShadows": false
+      },
+      "nativeSdk": {
+        "platform": "wearables-dat",
+        "sdkName": "Meta Wearables Device Access Toolkit (DAT) / WebMCP",
+        "recommendedEngines": [
+          "Meta Wearables Companion SDK (iOS/Android)",
+          "HTTPS HUD WebApp + WebMCP"
+        ],
+        "graphicsApis": [
+          "2D HUD / WebView"
+        ],
+        "requiredAbi": [
+          "arm64-v8a"
+        ],
+        "requiredUnityPackages": [],
+        "requiredAndroidFeatures": [
+          "android.hardware.bluetooth_le"
+        ],
+        "officialSimulator": "Official Meta Ray-Ban Display Simulator Chrome Extension",
+        "deployCommand": "Deploy HTTPS endpoint & test in official Meta Ray-Ban Display Simulator"
+      },
+      "budgets": {
+        "maxImageWidthPx": 600,
+        "maxImageHeightPx": 600,
+        "maxVideoSidePx": 400,
+        "maxVideoTotalPixels": 70000,
+        "maxBrightPixelRatio": 0.35,
+        "targetFps": 30
+      },
+      "input": {
+        "primary": [
+          "touchpad",
+          "neural-band"
+        ],
+        "hoverSupported": false,
+        "passwordEntryAllowed": false,
+        "keyMap": {
+          "select": "Enter",
+          "back": "Escape",
+          "next": "ArrowRight",
+          "prev": "ArrowLeft",
+          "up": "ArrowUp",
+          "down": "ArrowDown"
+        }
+      },
+      "permissions": {
+        "camera": "blocked",
+        "microphone": "blocked",
+        "webMcpSupported": true,
+        "webXrRequired": false
+      },
+      "auditRules": [
+        {
+          "id": "mrbd-bright-ratio",
+          "severity": "fail",
+          "check": "bright-pixel-ratio",
+          "description": "Keep bright pixel ratio <= 35% and use #000000 transparent background."
+        },
+        {
+          "id": "mrbd-image-size",
+          "severity": "fail",
+          "check": "image-dimensions",
+          "description": "Images must not exceed 600x600px."
+        },
+        {
+          "id": "mrbd-video-budget",
+          "severity": "fail",
+          "check": "video-pixel-budget",
+          "description": "Video must stay under 400px per side and <= 70,000 total pixels."
+        },
+        {
+          "id": "mrbd-no-hover",
+          "severity": "warn",
+          "check": "no-hover-dependency",
+          "description": "Avoid :hover-only UI states; Neural Band and touchpad lack pointer hover."
+        },
+        {
+          "id": "mrbd-no-password",
+          "severity": "fail",
+          "check": "no-password-input",
+          "description": "Do not require username/password entry on the 600x600 glasses screen."
+        },
+        {
+          "id": "mrbd-focus-order",
+          "severity": "warn",
+          "check": "keyboard-focus-order",
+          "description": "All interactive elements must be reachable via directional/Enter keys."
+        }
+      ],
+      "officialDocs": [
+        {
+          "title": "Meta Wearables Display Access Overview",
+          "url": "https://wearables.developer.meta.com/docs/develop/dat/display-overview/"
+        },
+        {
+          "title": "Meta Ray-Ban Display WebMCP Agent Tools",
+          "url": "https://wearables.developer.meta.com/docs/develop/webapps/agent-tools/"
+        }
+      ]
+    },
+    {
+      "schemaVersion": "2.0.0",
+      "id": "pico-4-ultra",
+      "name": "PICO 4 Ultra (PICO OS / OpenXR)",
+      "nameZh": "PICO 4 Ultra（一体式 MR 头显）",
+      "vendor": "PICO (ByteDance)",
+      "region": "china-first",
+      "lastVerified": "2026-12-17",
+      "summaryEn": "Standalone 6DoF MR headset with PICO Integration SDK 3.0 / OpenXR 1.3, Sense Pack spatial mesh, 60Hz hand tracking, and official PICO Emulator.",
+      "summaryZh": "旗舰一体式 6DoF MR 头显，配备 PICO Integration SDK 3.0 / OpenXR 1.3、Sense Pack 空间网格、60Hz 手势追踪与官方 PICO Emulator。",
+      "category": "spatial-xr",
+      "runtimeMode": "native-unity-android",
+      "tier": "v1-full",
+      "display": {
+        "width": 2160,
+        "height": 2160,
+        "orientation": "landscape",
+        "colorModel": "full-color",
+        "sbsMode": "none",
+        "safeMarginPercent": 4,
+        "notes": "2160x2160 per eye at 90Hz. PICO SDK 3.1.0+ strictly requires 64-bit ARM64 builds."
+      },
+      "optical": {
+        "waveguide": false,
+        "blendMode": "normal",
+        "blackIsTransparent": false,
+        "fovDiagonalDeg": 105,
+        "colorDepthBits": 8,
+        "maxAplPercent": 100,
+        "minFontArcmin": 20,
+        "opticalConstraints": [
+          "Use Single-Pass Instanced rendering with Vulkan or OpenGLES3 on URP.",
+          "64-bit arm64-v8a builds are mandatory since PICO Unity Integration SDK 3.1.0.",
+          "Leverage PICO Sense Pack Spatial Mesh & Shared Spatial Anchors for MR occlusion."
+        ],
+        "ambientOpacity": {
+          "darkRoom": 1,
+          "office": 1,
+          "brightOutdoor": 1,
+          "nightStreet": 1
+        }
+      },
+      "visualAssetBudgets": {
+        "supports3D": true,
+        "maxSceneTriangles": 150000,
+        "maxSingleAssetTriangles": 30000,
+        "maxDrawCalls": 100,
+        "maxMaterialsPerAsset": 4,
+        "maxBonesPerMesh": 64,
+        "maxTextureDimensionPx": 2048,
+        "requirePowerOfTwoTextures": true,
+        "preferredTextureCompression": [
+          "ASTC_6x6",
+          "ETC2"
+        ],
+        "maxAssetFileSizeKB": 15360,
+        "maxVramBudgetMB": 512,
+        "allowRealtimeShadows": false
+      },
+      "nativeSdk": {
+        "platform": "pico-openxr",
+        "sdkName": "PICO Unity Integration SDK 3.x / PICO OpenXR SDK 1.3",
+        "recommendedEngines": [
+          "Unity 2022.3 LTS / Unity 6 (URP + OpenXR)",
+          "Unreal Engine 5.3+",
+          "WebXR (Chromium 125+)"
+        ],
+        "graphicsApis": [
+          "Vulkan",
+          "OpenGLES3"
+        ],
+        "requiredAbi": [
+          "arm64-v8a"
+        ],
+        "minAndroidApi": 29,
+        "requiredUnityPackages": [
+          "com.unity.xr.openxr"
+        ],
+        "requiredAndroidFeatures": [
+          "android.hardware.vr.headtracking"
+        ],
+        "officialSimulator": "PICO Emulator (Desktop XR Hardware & Room Simulator)",
+        "deployCommand": "adb install -r build/pico4ultra-app.apk"
+      },
+      "budgets": {
+        "maxBrightPixelRatio": 1,
+        "targetFps": 90
+      },
+      "input": {
+        "primary": [
+          "controller-6dof",
+          "hand-tracking"
+        ],
+        "hoverSupported": false,
+        "passwordEntryAllowed": true,
+        "keyMap": {
+          "select": "trigger",
+          "back": "button-b"
+        }
+      },
+      "permissions": {
+        "camera": "allowed",
+        "microphone": "allowed",
+        "webMcpSupported": false,
+        "webXrRequired": false
+      },
+      "auditRules": [
+        {
+          "id": "pico-no-hover",
+          "severity": "warn",
+          "check": "no-hover-dependency",
+          "description": "Use 3D raycast / hand hover states instead of CSS :hover."
+        }
+      ],
+      "officialDocs": [
+        {
+          "title": "PICO 4 Ultra Developer Resources",
+          "url": "https://developer.picoxr.com/pico4-ultra/"
+        },
+        {
+          "title": "PICO Unity Integration SDK Docs",
+          "url": "https://developer.picoxr.com/document/unity/"
+        }
+      ]
+    },
+    {
+      "schemaVersion": "2.0.0",
+      "id": "quest-webxr",
+      "name": "Meta Quest 3 / Android XR (Native OpenXR)",
+      "nameZh": "Meta Quest 3 / Android XR（原生 OpenXR）",
+      "vendor": "Meta / Google",
+      "region": "global",
+      "lastVerified": "2026-12-17",
+      "summaryEn": "Standalone 6DoF MR/VR headset powered by Snapdragon XR2; develop natively via Unity OpenXR / Meta XR All-in-One SDK.",
+      "summaryZh": "骁龙 XR2 一体式 6DoF MR/VR 头显，采用 Unity OpenXR / Meta XR All-in-One SDK 原生开发。",
+      "category": "spatial-xr",
+      "runtimeMode": "native-unity-android",
+      "tier": "v1-full",
+      "display": {
+        "width": 2064,
+        "height": 2208,
+        "orientation": "landscape",
+        "colorModel": "full-color",
+        "sbsMode": "none",
+        "safeMarginPercent": 4,
+        "notes": "Per-eye native pancake display (Quest 3: 2064x2208/eye). Develop in Unity OpenXR / Meta XR All-in-One SDK and test with Meta XR Simulator or ADB."
+      },
+      "optical": {
+        "waveguide": false,
+        "blendMode": "normal",
+        "blackIsTransparent": false,
+        "fovDiagonalDeg": 110,
+        "colorDepthBits": 8,
+        "maxAplPercent": 100,
+        "minFontArcmin": 20,
+        "opticalConstraints": [
+          "Keep primary UI within 1.25m–3.0m comfort zone to avoid vergence-accommodation conflict.",
+          "Use Linear color space and MSAA 4x with Vulkan Single-Pass Instanced rendering.",
+          "Avoid full-screen post-processing bloom/SSAO that blows mobile tile-based GPU bandwidth."
+        ],
+        "ambientOpacity": {
+          "darkRoom": 1,
+          "office": 1,
+          "brightOutdoor": 1,
+          "nightStreet": 1
+        }
+      },
+      "visualAssetBudgets": {
+        "supports3D": true,
+        "maxSceneTriangles": 150000,
+        "maxSingleAssetTriangles": 30000,
+        "maxDrawCalls": 100,
+        "maxMaterialsPerAsset": 4,
+        "maxBonesPerMesh": 64,
+        "maxTextureDimensionPx": 2048,
+        "requirePowerOfTwoTextures": true,
+        "preferredTextureCompression": [
+          "ASTC_6x6",
+          "KTX2/Basis"
+        ],
+        "maxAssetFileSizeKB": 15360,
+        "maxVramBudgetMB": 512,
+        "allowRealtimeShadows": false
+      },
+      "nativeSdk": {
+        "platform": "android-xr",
+        "sdkName": "Meta XR All-in-One SDK / Unity OpenXR",
+        "recommendedEngines": [
+          "Unity 2022.3 LTS / Unity 6 (URP + OpenXR)",
+          "Unreal Engine 5",
+          "Android Native C++/Vulkan"
+        ],
+        "graphicsApis": [
+          "Vulkan"
+        ],
+        "requiredAbi": [
+          "arm64-v8a"
+        ],
+        "minAndroidApi": 32,
+        "requiredUnityPackages": [
+          "com.unity.xr.openxr",
+          "com.meta.xr.sdk.core"
+        ],
+        "requiredAndroidFeatures": [
+          "android.hardware.vr.headtracking"
+        ],
+        "officialSimulator": "Meta XR Simulator (Unity Package: com.meta.xr.simulator)",
+        "deployCommand": "adb install -r build/quest-app.apk"
+      },
+      "budgets": {
+        "maxBrightPixelRatio": 1,
+        "targetFps": 72
+      },
+      "input": {
+        "primary": [
+          "controller-6dof",
+          "hand-tracking"
+        ],
+        "hoverSupported": false,
+        "passwordEntryAllowed": true,
+        "keyMap": {
+          "select": "trigger",
+          "back": "button-b",
+          "grip": "squeeze"
+        }
+      },
+      "permissions": {
+        "camera": "blocked",
+        "microphone": "allowed",
+        "webMcpSupported": false,
+        "webXrRequired": true
+      },
+      "auditRules": [
+        {
+          "id": "webxr-secure-ctx",
+          "severity": "fail",
+          "check": "webxr-secure-context",
+          "description": "WebXR requires HTTPS or http://localhost secure context for navigator.xr."
+        },
+        {
+          "id": "webxr-no-hover",
+          "severity": "warn",
+          "check": "no-hover-dependency",
+          "description": "Use explicit 3D raycast highlight states rather than CSS :hover."
+        },
+        {
+          "id": "webxr-perm-fallback",
+          "severity": "warn",
+          "check": "permission-fallback",
+          "description": "Handle denied microphone or unsupported immersive-ar sessions gracefully."
+        }
+      ],
+      "officialDocs": [
+        {
+          "title": "Meta XR Performance & Asset Guidelines",
+          "url": "https://developers.meta.com/horizon/documentation/unity/unity-perf/"
+        },
+        {
+          "title": "Meta IWER (Immersive Web Emulation Runtime)",
+          "url": "https://github.com/meta-quest/immersive-web-emulation-runtime"
+        }
+      ]
+    },
+    {
+      "schemaVersion": "2.0.0",
+      "id": "rayneo-x3",
+      "name": "RayNeo X3 Pro / X-Series",
+      "nameZh": "雷鸟 RayNeo X3 Pro / X 系列",
+      "vendor": "RayNeo (TCL)",
+      "region": "china-first",
+      "lastVerified": "2026-12-17",
+      "summaryEn": "Standalone Android 12 full-color binocular waveguide AR glasses with Android ARDK & Unity OpenXR support.",
+      "summaryZh": "一体式 Android 12 全彩双目波导 AR 眼镜，支持原生 Android ARDK 与 Unity OpenXR 开发，通过 ADB 侧载部署。",
+      "category": "binocular-color-ar",
+      "runtimeMode": "native-unity-android",
+      "tier": "v1-full",
+      "display": {
+        "width": 1280,
+        "height": 480,
+        "orientation": "landscape",
+        "colorModel": "full-color",
+        "sbsMode": "dual-sbs",
+        "safeMarginPercent": 6,
+        "notes": "Binocular dual-display Android 12 stack (640x480 per eye logical fusion via MirrorContainerView / BaseMirrorActivity)."
+      },
+      "optical": {
+        "waveguide": true,
+        "blendMode": "screen",
+        "blackIsTransparent": true,
+        "fovDiagonalDeg": 25,
+        "colorDepthBits": 8,
+        "maxAplPercent": 40,
+        "minFontArcmin": 22,
+        "opticalConstraints": [
+          "Binocular display requires duplicating/mirroring UI across left & right eye via RayNeo MirrorContainerView or Unity stereo camera.",
+          "Keep pure black (#000000) background for optical see-through and keep APL <= 40% to control thermals & waveguide glare.",
+          "Temple touchpad uses discrete swipe/tap focus management (FocusHolder / TempleAction) rather than free 2D touch."
+        ],
+        "ambientOpacity": {
+          "darkRoom": 0.95,
+          "office": 0.8,
+          "brightOutdoor": 0.52,
+          "nightStreet": 0.88
+        }
+      },
+      "visualAssetBudgets": {
+        "supports3D": true,
+        "maxSceneTriangles": 60000,
+        "maxSingleAssetTriangles": 15000,
+        "maxDrawCalls": 50,
+        "maxMaterialsPerAsset": 3,
+        "maxBonesPerMesh": 32,
+        "maxTextureDimensionPx": 1024,
+        "requirePowerOfTwoTextures": true,
+        "preferredTextureCompression": [
+          "ASTC_6x6",
+          "ETC2"
+        ],
+        "maxAssetFileSizeKB": 4096,
+        "maxVramBudgetMB": 128,
+        "allowRealtimeShadows": false
+      },
+      "nativeSdk": {
+        "platform": "android-rayneo",
+        "sdkName": "RayNeo ARDK (Android Native & Unity OpenXR) / RayNeo iO SDK",
+        "recommendedEngines": [
+          "Android Studio (Kotlin/Java + BaseMirrorActivity)",
+          "Unity 2022.3 LTS (OpenXR + RayNeo ARDK)"
+        ],
+        "graphicsApis": [
+          "OpenGLES3",
+          "Vulkan"
+        ],
+        "requiredAbi": [
+          "arm64-v8a"
+        ],
+        "minAndroidApi": 31,
+        "requiredUnityPackages": [
+          "com.unity.xr.openxr",
+          "com.unity.xr.rayneo.openxr"
+        ],
+        "requiredAndroidFeatures": [
+          "android.hardware.bluetooth_le"
+        ],
+        "officialSimulator": "RayNeo Emulator (Lite / Studio on Windows & macOS)",
+        "deployCommand": "adb install -r build/rayneo-app.apk"
+      },
+      "budgets": {
+        "maxBrightPixelRatio": 0.4,
+        "targetFps": 60
+      },
+      "input": {
+        "primary": [
+          "temple-tap",
+          "ring"
+        ],
+        "hoverSupported": false,
+        "passwordEntryAllowed": false,
+        "keyMap": {
+          "select": "Enter",
+          "back": "Escape",
+          "next": "ArrowRight",
+          "prev": "ArrowLeft"
+        }
+      },
+      "permissions": {
+        "camera": "allowed",
+        "microphone": "allowed",
+        "webMcpSupported": false,
+        "webXrRequired": false
+      },
+      "auditRules": [
+        {
+          "id": "rayneo-bright-ratio",
+          "severity": "fail",
+          "check": "bright-pixel-ratio",
+          "description": "Use #000000 transparent background and keep waveguide APL <= 40%."
+        },
+        {
+          "id": "rayneo-no-password",
+          "severity": "fail",
+          "check": "no-password-input",
+          "description": "Avoid on-glasses password entry; authenticate via companion app or OAuth device flow."
+        }
+      ],
+      "officialDocs": [
+        {
+          "title": "RayNeo Open Platform (RayNeo Park)",
+          "url": "https://open.rayneo.com/"
+        },
+        {
+          "title": "RayNeo X-Series Android SDK Docs",
+          "url": "https://rayneo-en.gitbook.io/rayneo-devdoc/x-series/android-sdk"
+        }
+      ]
+    },
+    {
+      "schemaVersion": "2.0.0",
+      "id": "rokid-hud",
+      "name": "Rokid Glasses / AR Lite (Android CXR)",
+      "nameZh": "Rokid Glasses / AR Lite（Android CXR）",
+      "vendor": "Rokid",
+      "region": "china-first",
+      "lastVerified": "2026-12-17",
+      "summaryEn": "Lightweight portrait 480x640 green micro-LED diffractive waveguide glasses developed via Android CXR SDK.",
+      "summaryZh": "轻量化竖屏 480×640 单色绿光衍射波导眼镜（1500 nits），基于 Android CXR SDK / 伴生手机端开发。",
+      "category": "binocular-mono-hud",
+      "runtimeMode": "native-android-only",
+      "tier": "v1-full",
+      "display": {
+        "width": 480,
+        "height": 640,
+        "orientation": "portrait",
+        "colorModel": "green-monochrome",
+        "sbsMode": "none",
+        "safeMarginPercent": 6,
+        "defaultFont": "JetBrains Mono",
+        "notes": "Portrait 480x640 green micro-LED diffractive waveguide (1500 nits). Native Android companion + Rokid CXR SDK (Wi-Fi P2P / BLE)."
+      },
+      "optical": {
+        "waveguide": true,
+        "blendMode": "screen",
+        "blackIsTransparent": true,
+        "fovDiagonalDeg": 23,
+        "colorDepthBits": 8,
+        "maxAplPercent": 35,
+        "minFontArcmin": 24,
+        "opticalConstraints": [
+          "Monochrome green micro-LED only: red/blue channels carry zero luminance—author assets in pure green (#00FF66) or grayscale luminance.",
+          "Keep lit pixel ratio (APL) <= 35% to prevent waveguide glare and battery drain.",
+          "No 3D mesh rendering on lightweight HUD glasses; use 2D vector/bitmap cards with >= 22px crisp fonts."
+        ],
+        "ambientOpacity": {
+          "darkRoom": 0.95,
+          "office": 0.78,
+          "brightOutdoor": 0.5,
+          "nightStreet": 0.88
+        }
+      },
+      "visualAssetBudgets": {
+        "supports3D": false,
+        "maxSceneTriangles": 0,
+        "maxSingleAssetTriangles": 0,
+        "maxDrawCalls": 16,
+        "maxMaterialsPerAsset": 1,
+        "maxBonesPerMesh": 0,
+        "maxTextureDimensionPx": 480,
+        "requirePowerOfTwoTextures": false,
+        "preferredTextureCompression": [
+          "PNG-8",
+          "WebP-Lossless"
+        ],
+        "maxAssetFileSizeKB": 256,
+        "maxVramBudgetMB": 32,
+        "allowRealtimeShadows": false
+      },
+      "nativeSdk": {
+        "platform": "android-cxr",
+        "sdkName": "Rokid CXR SDK (Android Kotlin/Java)",
+        "recommendedEngines": [
+          "Android Studio (Kotlin / Jetpack Compose / Canvas)",
+          "Rokid UXR3 (for AR Lite Station)"
+        ],
+        "graphicsApis": [
+          "Android 2D Canvas",
+          "OpenGLES3 (AR Lite only)"
+        ],
+        "requiredAbi": [
+          "arm64-v8a"
+        ],
+        "minAndroidApi": 29,
+        "requiredUnityPackages": [],
+        "requiredAndroidFeatures": [
+          "android.hardware.bluetooth_le"
+        ],
+        "officialSimulator": "Rokid CXR Android Companion / Physical Device via ADB",
+        "deployCommand": "adb install -r app/build/outputs/apk/debug/app-debug.apk"
+      },
+      "budgets": {
+        "maxImageWidthPx": 480,
+        "maxImageHeightPx": 640,
+        "maxBrightPixelRatio": 0.35,
+        "targetFps": 30
+      },
+      "input": {
+        "primary": [
+          "temple-tap"
+        ],
+        "hoverSupported": false,
+        "passwordEntryAllowed": false,
+        "keyMap": {
+          "select": "Enter",
+          "back": "Escape",
+          "next": "ArrowDown",
+          "prev": "ArrowUp"
+        }
+      },
+      "permissions": {
+        "camera": "companion-only",
+        "microphone": "companion-only",
+        "webMcpSupported": false,
+        "webXrRequired": false
+      },
+      "auditRules": [
+        {
+          "id": "rokid-bright-ratio",
+          "severity": "fail",
+          "check": "bright-pixel-ratio",
+          "description": "Use #000000 transparent background and keep lit green pixel ratio <= 35%."
+        },
+        {
+          "id": "rokid-no-hover",
+          "severity": "warn",
+          "check": "no-hover-dependency",
+          "description": "Avoid hover-only interactions; temple controls are discrete directional/tap events."
+        },
+        {
+          "id": "rokid-no-password",
+          "severity": "fail",
+          "check": "no-password-input",
+          "description": "Handle login in the companion phone app rather than on the portrait HUD."
+        }
+      ],
+      "officialDocs": [
+        {
+          "title": "Clawsses Rokid CXR Display Reference",
+          "url": "https://github.com/dweddepohl/clawsses"
+        }
+      ]
+    },
+    {
+      "schemaVersion": "2.0.0",
+      "id": "samsung-android-xr",
+      "name": "Android XR (Headsets & Glimmer Glasses)",
+      "nameZh": "Android XR（三星头显 & Glimmer 眼镜生态）",
+      "vendor": "Google / Samsung",
+      "region": "global",
+      "lastVerified": "2026-12-17",
+      "summaryEn": "Google's unified Android XR platform spanning XR headsets (Jetpack Compose for XR / SceneCore / Unity OpenXR) and optical see-through glasses (Jetpack Compose Glimmer).",
+      "summaryZh": "Google 统一 Android XR 平台，覆盖一体机头显（Jetpack XR / Unity OpenXR）与光学透视眼镜（Jetpack Compose Glimmer）。",
+      "category": "spatial-xr",
+      "runtimeMode": "native-unity-android",
+      "tier": "v1-full",
+      "display": {
+        "width": 2560,
+        "height": 2560,
+        "orientation": "landscape",
+        "colorModel": "full-color",
+        "sbsMode": "none",
+        "safeMarginPercent": 4,
+        "notes": "High-resolution micro-OLED XR headset & OST glasses ecosystem via Jetpack XR SDK and Unity OpenXR: Android XR."
+      },
+      "optical": {
+        "waveguide": false,
+        "blendMode": "normal",
+        "blackIsTransparent": false,
+        "fovDiagonalDeg": 105,
+        "colorDepthBits": 8,
+        "maxAplPercent": 100,
+        "minFontArcmin": 20,
+        "opticalConstraints": [
+          "Use Vulkan + URP + Foveated Rendering in Unity OpenXR for Android XR.",
+          "For optical see-through Android XR glasses, build glanceable UI with Jetpack Compose Glimmer (outline focus, no ripple distraction).",
+          "Use Passthrough Composition Layers for clean MR blending."
+        ],
+        "ambientOpacity": {
+          "darkRoom": 1,
+          "office": 1,
+          "brightOutdoor": 1,
+          "nightStreet": 1
+        }
+      },
+      "visualAssetBudgets": {
+        "supports3D": true,
+        "maxSceneTriangles": 200000,
+        "maxSingleAssetTriangles": 40000,
+        "maxDrawCalls": 120,
+        "maxMaterialsPerAsset": 5,
+        "maxBonesPerMesh": 64,
+        "maxTextureDimensionPx": 2048,
+        "requirePowerOfTwoTextures": true,
+        "preferredTextureCompression": [
+          "ASTC_6x6",
+          "KTX2/Basis"
+        ],
+        "maxAssetFileSizeKB": 20480,
+        "maxVramBudgetMB": 768,
+        "allowRealtimeShadows": false
+      },
+      "nativeSdk": {
+        "platform": "android-xr",
+        "sdkName": "Jetpack XR SDK (Compose XR / SceneCore / Glimmer) & Unity OpenXR",
+        "recommendedEngines": [
+          "Android Studio (Jetpack XR SDK / Kotlin)",
+          "Unity 6 (URP + OpenXR: Android XR)",
+          "Godot OpenXR"
+        ],
+        "graphicsApis": [
+          "Vulkan"
+        ],
+        "requiredAbi": [
+          "arm64-v8a"
+        ],
+        "minAndroidApi": 34,
+        "requiredUnityPackages": [
+          "com.unity.xr.openxr",
+          "com.unity.xr.androidxr-openxr"
+        ],
+        "requiredAndroidFeatures": [
+          "android.software.xr.api.spatial"
+        ],
+        "officialSimulator": "Android XR Emulator in Android Studio (Headset & Glasses AVD)",
+        "deployCommand": "adb install -r app/build/outputs/apk/debug/app-debug.apk"
+      },
+      "budgets": {
+        "maxBrightPixelRatio": 1,
+        "targetFps": 90
+      },
+      "input": {
+        "primary": [
+          "hand-tracking",
+          "controller-6dof"
+        ],
+        "hoverSupported": false,
+        "passwordEntryAllowed": true,
+        "keyMap": {
+          "select": "pinch",
+          "back": "Escape"
+        }
+      },
+      "permissions": {
+        "camera": "allowed",
+        "microphone": "allowed",
+        "webMcpSupported": false,
+        "webXrRequired": false
+      },
+      "auditRules": [
+        {
+          "id": "androidxr-perm-fallback",
+          "severity": "warn",
+          "check": "permission-fallback",
+          "description": "Handle runtime spatial & microphone permission denial gracefully."
+        }
+      ],
+      "officialDocs": [
+        {
+          "title": "Android XR Developer Portal",
+          "url": "https://developer.android.com/develop/xr"
+        },
+        {
+          "title": "Jetpack XR SDK & Compose Glimmer",
+          "url": "https://developer.android.com/develop/xr/jetpack-xr-sdk"
+        }
+      ]
+    },
+    {
+      "schemaVersion": "2.0.0",
+      "id": "snap-spectacles",
+      "name": "Snap Spectacles (Snap OS / Lens Studio)",
+      "nameZh": "Snap Spectacles（Snap OS 全彩光波导）",
+      "vendor": "Snap",
+      "region": "us-eu",
+      "lastVerified": "2026-12-17",
+      "summaryEn": "Standalone stereoscopic transparent waveguide AR glasses with hand tracking, world anchors, and TypeScript/JS development in Lens Studio.",
+      "summaryZh": "一体式双目全彩光波导 AR 眼镜，支持手势追踪与空间锚点，通过 Lens Studio（TypeScript/JS）直接推送真机调试。",
+      "category": "binocular-color-ar",
+      "runtimeMode": "native-unity-android",
+      "tier": "v1-full",
+      "display": {
+        "width": 1280,
+        "height": 1280,
+        "orientation": "square",
+        "colorModel": "full-color",
+        "sbsMode": "none",
+        "safeMarginPercent": 6,
+        "notes": "Stereoscopic optical waveguide displays (~46° diagonal FOV). Built in Lens Studio (not Unity) using TypeScript/JS."
+      },
+      "optical": {
+        "waveguide": true,
+        "blendMode": "screen",
+        "blackIsTransparent": true,
+        "fovDiagonalDeg": 46,
+        "colorDepthBits": 8,
+        "maxAplPercent": 45,
+        "minFontArcmin": 20,
+        "opticalConstraints": [
+          "Target 60 FPS strictly: keep meshes low-poly, minimize transparency overdraw, and avoid realtime shadows.",
+          "Pure black (#000000) is transparent on waveguide optics.",
+          "OAuth authentication runs via Spectacles Companion App deep links (Auth Kit)."
+        ],
+        "ambientOpacity": {
+          "darkRoom": 0.95,
+          "office": 0.82,
+          "brightOutdoor": 0.55,
+          "nightStreet": 0.9
+        }
+      },
+      "visualAssetBudgets": {
+        "supports3D": true,
+        "maxSceneTriangles": 60000,
+        "maxSingleAssetTriangles": 15000,
+        "maxDrawCalls": 50,
+        "maxMaterialsPerAsset": 3,
+        "maxBonesPerMesh": 32,
+        "maxTextureDimensionPx": 1024,
+        "requirePowerOfTwoTextures": true,
+        "preferredTextureCompression": [
+          "ASTC",
+          "PNG"
+        ],
+        "maxAssetFileSizeKB": 8192,
+        "maxVramBudgetMB": 128,
+        "allowRealtimeShadows": false
+      },
+      "nativeSdk": {
+        "platform": "snap-lens-studio",
+        "sdkName": "Snap Lens Studio + Spectacles Interaction Kit (TypeScript)",
+        "recommendedEngines": [
+          "Snap Lens Studio (TypeScript / JS)"
+        ],
+        "graphicsApis": [
+          "Lens Studio Mobile Renderer"
+        ],
+        "requiredAbi": [],
+        "requiredUnityPackages": [],
+        "requiredAndroidFeatures": [],
+        "officialSimulator": "Lens Studio Spectacles Preview Panel (Windows / macOS)",
+        "deployCommand": "Lens Studio -> Preview -> Spectacles -> Push Lens over USB-C / Wi-Fi"
+      },
+      "budgets": {
+        "maxBrightPixelRatio": 0.45,
+        "targetFps": 60
+      },
+      "input": {
+        "primary": [
+          "hand-tracking",
+          "touchpad"
+        ],
+        "hoverSupported": false,
+        "passwordEntryAllowed": false,
+        "keyMap": {
+          "select": "pinch",
+          "back": "Escape"
+        }
+      },
+      "permissions": {
+        "camera": "allowed",
+        "microphone": "allowed",
+        "webMcpSupported": false,
+        "webXrRequired": false
+      },
+      "auditRules": [
+        {
+          "id": "snap-bright-ratio",
+          "severity": "fail",
+          "check": "bright-pixel-ratio",
+          "description": "Keep waveguide bright pixel area <= 45% with #000000 background."
+        }
+      ],
+      "officialDocs": [
+        {
+          "title": "Snap Spectacles Developer Docs (Auth Kit)",
+          "url": "https://developers.snap.com/spectacles/spectacles-frameworks/auth-kit/getting-started"
+        },
+        {
+          "title": "Lens Studio Documentation",
+          "url": "https://docs.lensstudio.com/develop/frameworks/auth-kit/getting-started"
+        }
+      ]
+    },
+    {
+      "schemaVersion": "2.0.0",
+      "id": "starv-air2",
+      "name": "Meizu StarV Air2 (Flyme XR 2.0)",
+      "nameZh": "星纪魅族 StarV Air2（单色绿光波导）",
+      "vendor": "Meizu (Xingji Meizu)",
+      "region": "china-first",
+      "lastVerified": "2026-12-17",
+      "summaryEn": "44g featherlight single-green micro-LED waveguide glasses (640x480, 2000 nits, 30° FOV, 32MB RAM) running Flyme XR 2.0 over Bluetooth 5.2.",
+      "summaryZh": "44g 超轻量化单色绿光波导眼镜（640×480、2000 nits 入眼亮度、30° FOV、32MB RAM），运行 Flyme XR 2.0 与蓝牙 5.2 协同。",
+      "category": "binocular-mono-hud",
+      "runtimeMode": "native-ble-firmware",
+      "tier": "v1-preview",
+      "display": {
+        "width": 640,
+        "height": 480,
+        "orientation": "landscape",
+        "colorModel": "green-monochrome",
+        "sbsMode": "none",
+        "safeMarginPercent": 6,
+        "notes": "640x480 single-green micro-LED light engine (2000 nits peak at eye level, 30° diagonal FOV, 32MB RAM / 64MB NAND Flash)."
+      },
+      "optical": {
+        "waveguide": true,
+        "blendMode": "screen",
+        "blackIsTransparent": true,
+        "fovDiagonalDeg": 30,
+        "colorDepthBits": 8,
+        "maxAplPercent": 35,
+        "minFontArcmin": 22,
+        "opticalConstraints": [
+          "Monochrome green micro-LED only (2000 nits peak): design strictly in green/luminance contrast on #000000 transparent background.",
+          "Ultra-constrained embedded memory (32MB RAM / 64MB Flash): no 3D meshes, keep bitmap assets compact and lightweight.",
+          "Controlled via temple wheel / StarV Ring2 discrete scroll & tap actions."
+        ],
+        "ambientOpacity": {
+          "darkRoom": 0.95,
+          "office": 0.8,
+          "brightOutdoor": 0.55,
+          "nightStreet": 0.88
+        }
+      },
+      "visualAssetBudgets": {
+        "supports3D": false,
+        "maxSceneTriangles": 0,
+        "maxSingleAssetTriangles": 0,
+        "maxDrawCalls": 12,
+        "maxMaterialsPerAsset": 1,
+        "maxBonesPerMesh": 0,
+        "maxTextureDimensionPx": 480,
+        "requirePowerOfTwoTextures": false,
+        "preferredTextureCompression": [
+          "PNG-8",
+          "1-bit/4-bit-BMP"
+        ],
+        "maxAssetFileSizeKB": 128,
+        "maxVramBudgetMB": 8,
+        "allowRealtimeShadows": false
+      },
+      "nativeSdk": {
+        "platform": "flyme-xr",
+        "sdkName": "Flyme XR 2.0 Companion / BLE Protocol",
+        "recommendedEngines": [
+          "Android / iOS Companion App (Flyme XR)"
+        ],
+        "graphicsApis": [
+          "2D Monochrome HUD"
+        ],
+        "requiredAbi": [],
+        "requiredUnityPackages": [],
+        "requiredAndroidFeatures": [
+          "android.hardware.bluetooth_le"
+        ],
+        "officialSimulator": "Physical StarV Air2 paired via Bluetooth 5.2",
+        "deployCommand": "Pair via Flyme AR Companion App (BT 5.2)"
+      },
+      "budgets": {
+        "maxImageWidthPx": 640,
+        "maxImageHeightPx": 480,
+        "maxBrightPixelRatio": 0.35,
+        "targetFps": 30
+      },
+      "input": {
+        "primary": [
+          "ring",
+          "temple-tap"
+        ],
+        "hoverSupported": false,
+        "passwordEntryAllowed": false,
+        "keyMap": {
+          "select": "Enter",
+          "back": "Escape",
+          "next": "ArrowDown",
+          "prev": "ArrowUp"
+        }
+      },
+      "permissions": {
+        "camera": "blocked",
+        "microphone": "allowed",
+        "webMcpSupported": false,
+        "webXrRequired": false
+      },
+      "auditRules": [
+        {
+          "id": "starv-bright-ratio",
+          "severity": "fail",
+          "check": "bright-pixel-ratio",
+          "description": "Keep lit green pixels <= 35% on #000000 background for 204mAh battery efficiency."
+        }
+      ],
+      "officialDocs": [
+        {
+          "title": "Meizu StarV Air2 Official Specifications",
+          "url": "https://www.meizu.com/global/product/starv-air2/specs"
+        }
+      ]
+    },
+    {
+      "schemaVersion": "2.0.0",
+      "id": "viture-xr",
+      "name": "VITURE Pro / Luma XR + Neckband",
+      "nameZh": "VITURE Pro / Luma XR + 颈环",
+      "vendor": "VITURE",
+      "region": "global",
+      "lastVerified": "2026-12-17",
+      "summaryEn": "Micro-OLED tethered XR glasses with official Unity XR SDK (6DoF + Hand Tracking on Neckband) and cross-platform IMU SDK.",
+      "summaryZh": "分体式 Micro-OLED XR 眼镜，支持官方 Unity XR SDK（颈环 6DoF 与手势追踪）及跨平台 IMU SDK（Android/Win/macOS/Linux）。",
+      "category": "tethered-sbs",
+      "runtimeMode": "native-unity-android",
+      "tier": "v1-full",
+      "display": {
+        "width": 3840,
+        "height": 1080,
+        "orientation": "landscape",
+        "colorModel": "full-color",
+        "sbsMode": "full-sbs",
+        "safeMarginPercent": 5,
+        "notes": "1920x1080 per eye (3840x1080 Full-SBS 3D mode). Official Unity SDK recommends URP with Cast Shadows disabled."
+      },
+      "optical": {
+        "waveguide": false,
+        "blendMode": "normal",
+        "blackIsTransparent": true,
+        "fovDiagonalDeg": 46,
+        "colorDepthBits": 8,
+        "maxAplPercent": 75,
+        "minFontArcmin": 20,
+        "opticalConstraints": [
+          "Official VITURE Unity docs recommend URP with Mobile_RPAsset Cast Shadows disabled for stable frame pacing.",
+          "Include Viture Quick Actions prefab for system home & first-person recording (requires Android camera permission).",
+          "Support dynamic 2D (1920x1080) and 3D SBS (3840x1080) resolution switching."
+        ],
+        "ambientOpacity": {
+          "darkRoom": 1,
+          "office": 0.92,
+          "brightOutdoor": 0.72,
+          "nightStreet": 0.95
+        }
+      },
+      "visualAssetBudgets": {
+        "supports3D": true,
+        "maxSceneTriangles": 100000,
+        "maxSingleAssetTriangles": 20000,
+        "maxDrawCalls": 80,
+        "maxMaterialsPerAsset": 3,
+        "maxBonesPerMesh": 48,
+        "maxTextureDimensionPx": 1024,
+        "requirePowerOfTwoTextures": true,
+        "preferredTextureCompression": [
+          "ASTC_6x6",
+          "ETC2"
+        ],
+        "maxAssetFileSizeKB": 8192,
+        "maxVramBudgetMB": 256,
+        "allowRealtimeShadows": false
+      },
+      "nativeSdk": {
+        "platform": "unity-viture",
+        "sdkName": "VITURE XR SDK for Unity (com.viture.xr) & Cross-Platform Glasses SDK",
+        "recommendedEngines": [
+          "Unity 2022.3 LTS / Unity 6 (URP + XRI + XR Hands)",
+          "Android/Desktop C++/Kotlin IMU SDK"
+        ],
+        "graphicsApis": [
+          "Vulkan",
+          "OpenGLES3"
+        ],
+        "requiredAbi": [
+          "arm64-v8a"
+        ],
+        "minAndroidApi": 26,
+        "requiredUnityPackages": [
+          "com.viture.xr",
+          "com.unity.xr.interaction.toolkit",
+          "com.unity.xr.hands"
+        ],
+        "requiredAndroidFeatures": [
+          "android.hardware.usb.host"
+        ],
+        "officialSimulator": "Unity Editor Play Mode with VITURE XR Setup Wizard",
+        "deployCommand": "adb install -r Build/viture-app.apk"
+      },
+      "budgets": {
+        "maxBrightPixelRatio": 0.75,
+        "targetFps": 60
+      },
+      "input": {
+        "primary": [
+          "hand-tracking",
+          "gamepad-kb"
+        ],
+        "hoverSupported": false,
+        "passwordEntryAllowed": true,
+        "keyMap": {
+          "select": "Enter",
+          "back": "Escape"
+        }
+      },
+      "permissions": {
+        "camera": "allowed",
+        "microphone": "allowed",
+        "webMcpSupported": false,
+        "webXrRequired": false
+      },
+      "auditRules": [
+        {
+          "id": "viture-sbs-aspect",
+          "severity": "fail",
+          "check": "sbs-aspect-ratio",
+          "description": "Ensure stereo camera aspect ratio matches Full-SBS 3840x1080 mode."
+        }
+      ],
+      "officialDocs": [
+        {
+          "title": "VITURE Developer Portal (XR & Unity SDKs)",
+          "url": "https://www.viture.com/developer"
+        },
+        {
+          "title": "VITURE XR SDK for Unity Documentation",
+          "url": "https://www.viture.com/developer/unity-sdk/unity"
+        }
+      ]
+    },
+    {
+      "schemaVersion": "2.0.0",
+      "id": "xreal-sbs",
+      "name": "XREAL One / Air (Native 3DoF / SBS)",
+      "nameZh": "XREAL One / Air（分体式 3DoF / SBS）",
+      "vendor": "XREAL",
+      "region": "global",
+      "lastVerified": "2026-12-17",
+      "summaryEn": "Tethered birdbath micro-OLED AR glasses (Full-SBS 3840x1080) built natively with XREAL SDK 3.x for Unity.",
+      "summaryZh": "分体式 Micro-OLED AR 眼镜（Full-SBS 3840×1080），基于 XREAL SDK 3.x（Unity）开发 3DoF/6DoF 空间应用。",
+      "category": "tethered-sbs",
+      "runtimeMode": "native-unity-android",
+      "tier": "v1-full",
+      "display": {
+        "width": 3840,
+        "height": 1080,
+        "orientation": "landscape",
+        "colorModel": "full-color",
+        "sbsMode": "full-sbs",
+        "safeMarginPercent": 5,
+        "notes": "Birdbath micro-OLED 1920x1080 per eye (Full-SBS 3840x1080). Native 3DoF/6DoF apps built in Unity with XREAL SDK 3.x."
+      },
+      "optical": {
+        "waveguide": false,
+        "blendMode": "normal",
+        "blackIsTransparent": true,
+        "fovDiagonalDeg": 50,
+        "colorDepthBits": 8,
+        "maxAplPercent": 70,
+        "minFontArcmin": 22,
+        "opticalConstraints": [
+          "Birdbath micro-OLED renders pure black (#000000) as optical see-through; avoid opaque full-screen skyboxes in AR mode.",
+          "Keep stereoscopic disparity comfortable (UI plane at 1.5m–4.0m) to prevent eye strain.",
+          "Thermal throttling on tethered Android phones / Beam Pro requires strict draw-call & shader control."
+        ],
+        "ambientOpacity": {
+          "darkRoom": 1,
+          "office": 0.92,
+          "brightOutdoor": 0.7,
+          "nightStreet": 0.95
+        }
+      },
+      "visualAssetBudgets": {
+        "supports3D": true,
+        "maxSceneTriangles": 100000,
+        "maxSingleAssetTriangles": 20000,
+        "maxDrawCalls": 80,
+        "maxMaterialsPerAsset": 3,
+        "maxBonesPerMesh": 48,
+        "maxTextureDimensionPx": 1024,
+        "requirePowerOfTwoTextures": true,
+        "preferredTextureCompression": [
+          "ASTC_6x6",
+          "ETC2"
+        ],
+        "maxAssetFileSizeKB": 8192,
+        "maxVramBudgetMB": 256,
+        "allowRealtimeShadows": false
+      },
+      "nativeSdk": {
+        "platform": "unity-xreal",
+        "sdkName": "XREAL SDK 3.x (Unity XR Plugin)",
+        "recommendedEngines": [
+          "Unity 2022.3 LTS / Unity 6 (URP)"
+        ],
+        "graphicsApis": [
+          "OpenGLES3",
+          "Vulkan"
+        ],
+        "requiredAbi": [
+          "arm64-v8a"
+        ],
+        "minAndroidApi": 31,
+        "requiredUnityPackages": [
+          "com.xreal.xr",
+          "com.unity.xr.management"
+        ],
+        "requiredAndroidFeatures": [
+          "android.hardware.usb.host"
+        ],
+        "officialSimulator": "XREAL SDK Play Mode Emulator inside Unity Editor",
+        "deployCommand": "adb install -r build/xreal-app.apk"
+      },
+      "budgets": {
+        "maxBrightPixelRatio": 0.7,
+        "targetFps": 60
+      },
+      "input": {
+        "primary": [
+          "gamepad-kb"
+        ],
+        "hoverSupported": true,
+        "passwordEntryAllowed": true,
+        "keyMap": {
+          "select": "Enter",
+          "back": "Escape",
+          "toggleSbs": "KeyS"
+        }
+      },
+      "permissions": {
+        "camera": "allowed",
+        "microphone": "allowed",
+        "webMcpSupported": false,
+        "webXrRequired": false
+      },
+      "auditRules": [
+        {
+          "id": "sbs-aspect",
+          "severity": "fail",
+          "check": "sbs-aspect-ratio",
+          "description": "Verify stereo projection compensates for Half-SBS vs Full-SBS aspect ratio."
+        },
+        {
+          "id": "sbs-perm-fallback",
+          "severity": "warn",
+          "check": "permission-fallback",
+          "description": "Do not assume browser exposes USB HID/3DoF IMU without explicit user grant."
+        }
+      ],
+      "officialDocs": [
+        {
+          "title": "XREAL Developer Portal",
+          "url": "https://developer.xreal.com/download/tryexperimental"
+        }
+      ]
+    }
+  ],
+  "showcase": [
+    {
+      "id": "xg-glass-sdk",
+      "name": "xg-glass-sdk",
+      "taglineEn": "Cross-brand open-source smart glasses SDK unifying Rokid, RayNeo, INMO Air3, Omi, and Frame across Android, iOS, and CLI.",
+      "taglineZh": "香港科技大学 Spark 开源跨品牌智能眼镜 SDK，统一接入 Rokid、雷鸟 RayNeo、影目 INMO Air3、Omi 与 Frame。",
+      "author": "hkust-spark",
+      "category": "sdk-tooling",
+      "devices": [
+        "rokid-hud",
+        "rayneo-x3",
+        "inmo-air3",
+        "brilliant-frame"
+      ],
+      "openSource": true,
+      "license": "Open Source",
+      "repoUrl": "https://github.com/hkust-spark/xg-glass-sdk",
+      "verifiedBudget": true,
+      "maintenanceStatus": "active",
+      "lastChecked": "2026-12-17",
+      "absorbedIntoGlassLab": "Cross-brand device capability abstraction absorbed into GlassLab xr-glasses-director SKILL.md",
+      "tags": [
+        "Cross-Brand",
+        "Android",
+        "iOS",
+        "CLI"
+      ]
+    },
+    {
+      "id": "brilliant-sdk",
+      "name": "Brilliant Labs SDK (Frame & Halo)",
+      "taglineEn": "Official open-source Python, Flutter, and WebBluetooth SDK + Lua VM firmware docs for Brilliant Labs Frame & Halo.",
+      "taglineZh": "Brilliant Labs 官方开源 SDK（Python / Flutter / WebBluetooth）与内置 Lua 虚拟机固件文档。",
+      "author": "brilliantlabsAR",
+      "category": "sdk-tooling",
+      "devices": [
+        "brilliant-frame"
+      ],
+      "openSource": true,
+      "license": "MIT",
+      "repoUrl": "https://github.com/brilliantlabsAR/brilliant_sdk",
+      "verifiedBudget": true,
+      "maintenanceStatus": "official-sdk",
+      "lastChecked": "2026-12-17",
+      "absorbedIntoGlassLab": "16-color indexed palette & OLED power_save rules integrated into skills/brilliant-frame/SKILL.md",
+      "tags": [
+        "Lua",
+        "BLE",
+        "Open Hardware",
+        "Python"
+      ]
+    },
+    {
+      "id": "visionos-agents",
+      "name": "visionOSAgents (RealityKit AI Skills)",
+      "taglineEn": "Open-source agent skills and RealityKit / WidgetKit engineering patterns for Apple Vision Pro native development.",
+      "taglineZh": "面向 Apple Vision Pro 原生 RealityKit 与 WidgetKit 开发的开源 AI Agent 技能与工程实践集。",
+      "author": "tomkrikorian",
+      "category": "sdk-tooling",
+      "devices": [
+        "apple-vision-pro"
+      ],
+      "openSource": true,
+      "license": "MIT",
+      "repoUrl": "https://github.com/tomkrikorian/visionOSAgents",
+      "verifiedBudget": true,
+      "maintenanceStatus": "reference-archive",
+      "lastChecked": "2026-12-17",
+      "absorbedIntoGlassLab": "RealityKit comfort-zone & hoverEffect patterns unified into skills/apple-vision-pro/SKILL.md",
+      "tags": [
+        "visionOS",
+        "RealityKit",
+        "AI Skills",
+        "SwiftUI"
+      ]
+    },
+    {
+      "id": "clawsses-rokid",
+      "name": "Clawsses (Rokid CXR HUD)",
+      "taglineEn": "Open-source portrait 480x640 monochrome green HUD architecture & Android CXR reference for Rokid Glasses.",
+      "taglineZh": "面向 Rokid Glasses 的开源竖屏 480×640 单色绿光波导 HUD 参考架构与 Android CXR 开发套件。",
+      "author": "dweddepohl",
+      "category": "hud-assistant",
+      "devices": [
+        "rokid-hud"
+      ],
+      "openSource": true,
+      "license": "MIT",
+      "repoUrl": "https://github.com/dweddepohl/clawsses",
+      "verifiedBudget": true,
+      "maintenanceStatus": "reference-archive",
+      "lastChecked": "2026-12-17",
+      "absorbedIntoGlassLab": "Portrait 480x640 monochrome typography & 35% APL rules integrated into skills/rokid-hud/SKILL.md",
+      "tags": [
+        "Rokid",
+        "CXR",
+        "Monochrome HUD",
+        "Android"
+      ]
+    },
+    {
+      "id": "meta-wearables-webapp",
+      "name": "Meta Wearables WebApp Toolkit",
+      "taglineEn": "Official Meta Ray-Ban Display 600x600 HUD web application toolkit with WebMCP agent tool bindings.",
+      "taglineZh": "Meta 官方 Ray-Ban Display 600×600 单目波导应用开发套件，内置 WebMCP Agent 工具调用规范。",
+      "author": "meta",
+      "category": "sdk-tooling",
+      "devices": [
+        "meta-rayban-display"
+      ],
+      "openSource": true,
+      "license": "MIT",
+      "repoUrl": "https://github.com/meta/meta-wearables-webapp",
+      "verifiedBudget": true,
+      "maintenanceStatus": "official-sdk",
+      "lastChecked": "2026-12-17",
+      "absorbedIntoGlassLab": "600x600 display, 70k video pixel cap & WebMCP rules integrated into skills/meta-rayban-display/SKILL.md",
+      "tags": [
+        "Meta",
+        "WebMCP",
+        "Neural Band",
+        "600x600"
+      ]
+    },
+    {
+      "id": "meta-iwer",
+      "name": "Meta IWER (Immersive Web Emulation Runtime)",
+      "taglineEn": "MIT-licensed WebXR runtime, DevUI, and Synthetic Environment Module for desktop XR development without a headset.",
+      "taglineZh": "Meta 开源 MIT 协议 WebXR 仿真运行时与虚拟环境模块，无需佩戴头显即可调试 6DoF 与手部交互。",
+      "author": "meta-quest",
+      "category": "simulator-runtime",
+      "devices": [
+        "quest-webxr",
+        "pico-4-ultra",
+        "samsung-android-xr"
+      ],
+      "openSource": true,
+      "license": "MIT",
+      "repoUrl": "https://github.com/meta-quest/immersive-web-emulation-runtime",
+      "verifiedBudget": true,
+      "maintenanceStatus": "official-sdk",
+      "lastChecked": "2026-12-17",
+      "absorbedIntoGlassLab": "OpenXR/WebXR frame-pacing & 3D budget rules integrated into skills/quest-webxr/SKILL.md",
+      "tags": [
+        "WebXR",
+        "6DoF",
+        "Simulator",
+        "Three.js"
+      ]
+    },
+    {
+      "id": "meta-quest-agentic-tools",
+      "name": "Meta Quest Agentic Tools (metavr)",
+      "taglineEn": "Official CLI & 40+ MCP tools for automating Meta Quest builds, ADB device deployment, and XR testing.",
+      "taglineZh": "Meta Quest 官方命令行与 40+ MCP 自动化工具集，覆盖构建、ADB 真机部署与 XR 调试。",
+      "author": "meta-quest",
+      "category": "sdk-tooling",
+      "devices": [
+        "quest-webxr"
+      ],
+      "openSource": true,
+      "license": "MIT",
+      "repoUrl": "https://github.com/meta-quest/agentic-tools",
+      "verifiedBudget": true,
+      "maintenanceStatus": "official-sdk",
+      "lastChecked": "2026-12-17",
+      "absorbedIntoGlassLab": "ADB deployment & toolchain checks inspired GlassLab doctor CLI",
+      "tags": [
+        "MCP",
+        "ADB",
+        "Quest",
+        "Automation"
+      ]
+    },
+    {
+      "id": "even-realities-sdk",
+      "name": "Even Realities Hub SDK & Simulator",
+      "taglineEn": "Official Even Hub BLE container SDK, CLI, and LVGL binary simulator for Even Realities G2 4-bit green HUD glasses.",
+      "taglineZh": "Even Realities 官方 G2 4-bit 绿光波导容器协议 SDK、CLI 与 LVGL 固件模拟器生态。",
+      "author": "even-realities",
+      "category": "simulator-runtime",
+      "devices": [
+        "even-g2"
+      ],
+      "openSource": true,
+      "license": "Open Source",
+      "repoUrl": "https://github.com/even-realities",
+      "verifiedBudget": true,
+      "maintenanceStatus": "official-sdk",
+      "lastChecked": "2026-12-17",
+      "absorbedIntoGlassLab": "4-container BLE protocol & 4-bit green limits integrated into skills/even-g2/SKILL.md",
+      "tags": [
+        "Even G2",
+        "BLE",
+        "LVGL",
+        "4-bit Green"
+      ]
+    },
+    {
+      "id": "awesome-even-g2",
+      "name": "Awesome Even Realities G2",
+      "taglineEn": "Community-curated directory of open-source apps, tools, and firmware guides for Even Realities G2.",
+      "taglineZh": "社区维护的 Even Realities G2 开源应用、开发工具与固件协议精选导航。",
+      "author": "pangoleen",
+      "category": "directory-resources",
+      "devices": [
+        "even-g2"
+      ],
+      "openSource": true,
+      "license": "MIT",
+      "repoUrl": "https://github.com/pangoleen/awesome-even-realities-g2",
+      "verifiedBudget": false,
+      "maintenanceStatus": "reference-archive",
+      "lastChecked": "2026-12-17",
+      "absorbedIntoGlassLab": "Community G2 tips merged into GlassLab Even G2 profile",
+      "tags": [
+        "Awesome",
+        "Even G2",
+        "Community"
+      ]
+    },
+    {
+      "id": "extentos-mcp-server",
+      "name": "Extentos Smart Glasses MCP Server",
+      "taglineEn": "Open-source MCP server bridging AI coding assistants with native iOS/Android companion SDK workflows for smart glasses.",
+      "taglineZh": "开源智能眼镜 MCP 服务器，打通 AI 编程助手与原生 iOS/Android 伴生 SDK 工作流。",
+      "author": "extentos",
+      "category": "sdk-tooling",
+      "devices": [
+        "meta-rayban-display",
+        "rayneo-x3"
+      ],
+      "openSource": true,
+      "license": "MIT",
+      "repoUrl": "https://github.com/extentos/mcp-server",
+      "verifiedBudget": false,
+      "maintenanceStatus": "reference-archive",
+      "lastChecked": "2026-12-17",
+      "absorbedIntoGlassLab": "Native companion SDK routing patterns integrated into GlassLab MCP & skills",
+      "tags": [
+        "MCP",
+        "iOS",
+        "Android",
+        "Companion SDK"
+      ]
+    }
+  ]
+}

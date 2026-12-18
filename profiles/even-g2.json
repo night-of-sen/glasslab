@@ -1,0 +1,126 @@
+{
+  "schemaVersion": "2.0.0",
+  "id": "even-g2",
+  "name": "Even Realities G2 (Even Hub BLE)",
+  "nameZh": "Even Realities G2（BLE 固件容器）",
+  "vendor": "Even Realities",
+  "region": "global",
+  "lastVerified": "2026-12-17",
+  "summaryEn": "Dual micro-LED 4-bit green monochrome HUD glasses (576x288) using strict 4-container BLE firmware protocol & LVGL simulator.",
+  "summaryZh": "双目 4-bit 16 级灰阶绿光波导眼镜（576×288），采用严格的 4 容器 BLE 固件协议与官方 LVGL 模拟器。",
+  "category": "binocular-mono-hud",
+  "runtimeMode": "native-ble-firmware",
+  "tier": "v1-full",
+  "display": {
+    "width": 576,
+    "height": 288,
+    "orientation": "landscape",
+    "colorModel": "green-4bit-16",
+    "sbsMode": "none",
+    "safeMarginPercent": 5,
+    "notes": "Dual micro-LED green monochrome (4-bit / 16 shades). Strict firmware container protocol over BLE—no 3D, no CSS/DOM."
+  },
+  "optical": {
+    "waveguide": true,
+    "blendMode": "screen",
+    "blackIsTransparent": true,
+    "fovDiagonalDeg": 25,
+    "colorDepthBits": 4,
+    "maxAplPercent": 30,
+    "minFontArcmin": 24,
+    "opticalConstraints": [
+      "4-bit monochrome green (16 greyscale levels 0x0–0xF; 0x0 is transparent/off).",
+      "Maximum 4 firmware containers per screen; image bitmaps strictly 20–200px wide by 20–100px tall.",
+      "~60KB BLE frame takes ~500ms to transmit; avoid animations or rapid bitmap redraws."
+    ],
+    "ambientOpacity": {
+      "darkRoom": 0.95,
+      "office": 0.75,
+      "brightOutdoor": 0.42,
+      "nightStreet": 0.85
+    }
+  },
+  "visualAssetBudgets": {
+    "supports3D": false,
+    "maxSceneTriangles": 0,
+    "maxSingleAssetTriangles": 0,
+    "maxDrawCalls": 4,
+    "maxMaterialsPerAsset": 1,
+    "maxBonesPerMesh": 0,
+    "maxTextureDimensionPx": 200,
+    "requirePowerOfTwoTextures": false,
+    "preferredTextureCompression": ["1-bit/4-bit-BMP", "PNG-4bit"],
+    "maxAssetFileSizeKB": 60,
+    "maxVramBudgetMB": 2,
+    "allowRealtimeShadows": false
+  },
+  "nativeSdk": {
+    "platform": "ble-firmware",
+    "sdkName": "@evenrealities/even_hub_sdk + @evenrealities/evenhub-cli",
+    "recommendedEngines": ["Even Hub TypeScript SDK (BLE Container Protocol)"],
+    "graphicsApis": ["LVGL 4-bit Firmware Container"],
+    "requiredAbi": [],
+    "requiredUnityPackages": [],
+    "requiredAndroidFeatures": ["android.hardware.bluetooth_le"],
+    "officialSimulator": "npx @evenrealities/evenhub-simulator (Official LVGL Binary)",
+    "deployCommand": "npx @evenrealities/evenhub-cli push"
+  },
+  "budgets": {
+    "minImageWidthPx": 20,
+    "maxImageWidthPx": 200,
+    "minImageHeightPx": 20,
+    "maxImageHeightPx": 100,
+    "maxContainersPerPage": 4,
+    "maxTextCharsStartup": 1000,
+    "maxBrightPixelRatio": 0.3,
+    "bleFrameTransferMs": 500
+  },
+  "input": {
+    "primary": ["temple-tap", "ring"],
+    "hoverSupported": false,
+    "passwordEntryAllowed": false,
+    "keyMap": {
+      "select": "click",
+      "back": "context_menu",
+      "next": "down",
+      "prev": "up",
+      "longPress": "long_press"
+    }
+  },
+  "permissions": {
+    "camera": "blocked",
+    "microphone": "companion-only",
+    "webMcpSupported": false,
+    "webXrRequired": false
+  },
+  "auditRules": [
+    {
+      "id": "g2-container-limit",
+      "severity": "fail",
+      "check": "container-count-limit",
+      "description": "Each Even G2 page may declare at most 4 firmware containers."
+    },
+    {
+      "id": "g2-image-bounds",
+      "severity": "fail",
+      "check": "image-dimensions",
+      "description": "Image containers must be 20-200px wide and 20-100px tall, matching exact asset size."
+    },
+    {
+      "id": "g2-no-password",
+      "severity": "fail",
+      "check": "no-password-input",
+      "description": "No text/password entry on glasses; configure auth in companion settings."
+    }
+  ],
+  "officialDocs": [
+    {
+      "title": "Even Hub UI/UX Design Guidelines",
+      "url": "https://hub.evenrealities.com/docs/build/design-guidelines"
+    },
+    {
+      "title": "Even Hub Simulator Documentation",
+      "url": "https://hub.evenrealities.com/docs/test/simulator"
+    }
+  ]
+}

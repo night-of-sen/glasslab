@@ -1,0 +1,119 @@
+{
+  "schemaVersion": "2.0.0",
+  "id": "rokid-hud",
+  "name": "Rokid Glasses / AR Lite (Android CXR)",
+  "nameZh": "Rokid Glasses / AR Lite（Android CXR）",
+  "vendor": "Rokid",
+  "region": "china-first",
+  "lastVerified": "2026-12-17",
+  "summaryEn": "Lightweight portrait 480x640 green micro-LED diffractive waveguide glasses developed via Android CXR SDK.",
+  "summaryZh": "轻量化竖屏 480×640 单色绿光衍射波导眼镜（1500 nits），基于 Android CXR SDK / 伴生手机端开发。",
+  "category": "binocular-mono-hud",
+  "runtimeMode": "native-android-only",
+  "tier": "v1-full",
+  "display": {
+    "width": 480,
+    "height": 640,
+    "orientation": "portrait",
+    "colorModel": "green-monochrome",
+    "sbsMode": "none",
+    "safeMarginPercent": 6,
+    "defaultFont": "JetBrains Mono",
+    "notes": "Portrait 480x640 green micro-LED diffractive waveguide (1500 nits). Native Android companion + Rokid CXR SDK (Wi-Fi P2P / BLE)."
+  },
+  "optical": {
+    "waveguide": true,
+    "blendMode": "screen",
+    "blackIsTransparent": true,
+    "fovDiagonalDeg": 23,
+    "colorDepthBits": 8,
+    "maxAplPercent": 35,
+    "minFontArcmin": 24,
+    "opticalConstraints": [
+      "Monochrome green micro-LED only: red/blue channels carry zero luminance—author assets in pure green (#00FF66) or grayscale luminance.",
+      "Keep lit pixel ratio (APL) <= 35% to prevent waveguide glare and battery drain.",
+      "No 3D mesh rendering on lightweight HUD glasses; use 2D vector/bitmap cards with >= 22px crisp fonts."
+    ],
+    "ambientOpacity": {
+      "darkRoom": 0.95,
+      "office": 0.78,
+      "brightOutdoor": 0.5,
+      "nightStreet": 0.88
+    }
+  },
+  "visualAssetBudgets": {
+    "supports3D": false,
+    "maxSceneTriangles": 0,
+    "maxSingleAssetTriangles": 0,
+    "maxDrawCalls": 16,
+    "maxMaterialsPerAsset": 1,
+    "maxBonesPerMesh": 0,
+    "maxTextureDimensionPx": 480,
+    "requirePowerOfTwoTextures": false,
+    "preferredTextureCompression": ["PNG-8", "WebP-Lossless"],
+    "maxAssetFileSizeKB": 256,
+    "maxVramBudgetMB": 32,
+    "allowRealtimeShadows": false
+  },
+  "nativeSdk": {
+    "platform": "android-cxr",
+    "sdkName": "Rokid CXR SDK (Android Kotlin/Java)",
+    "recommendedEngines": ["Android Studio (Kotlin / Jetpack Compose / Canvas)", "Rokid UXR3 (for AR Lite Station)"],
+    "graphicsApis": ["Android 2D Canvas", "OpenGLES3 (AR Lite only)"],
+    "requiredAbi": ["arm64-v8a"],
+    "minAndroidApi": 29,
+    "requiredUnityPackages": [],
+    "requiredAndroidFeatures": ["android.hardware.bluetooth_le"],
+    "officialSimulator": "Rokid CXR Android Companion / Physical Device via ADB",
+    "deployCommand": "adb install -r app/build/outputs/apk/debug/app-debug.apk"
+  },
+  "budgets": {
+    "maxImageWidthPx": 480,
+    "maxImageHeightPx": 640,
+    "maxBrightPixelRatio": 0.35,
+    "targetFps": 30
+  },
+  "input": {
+    "primary": ["temple-tap"],
+    "hoverSupported": false,
+    "passwordEntryAllowed": false,
+    "keyMap": {
+      "select": "Enter",
+      "back": "Escape",
+      "next": "ArrowDown",
+      "prev": "ArrowUp"
+    }
+  },
+  "permissions": {
+    "camera": "companion-only",
+    "microphone": "companion-only",
+    "webMcpSupported": false,
+    "webXrRequired": false
+  },
+  "auditRules": [
+    {
+      "id": "rokid-bright-ratio",
+      "severity": "fail",
+      "check": "bright-pixel-ratio",
+      "description": "Use #000000 transparent background and keep lit green pixel ratio <= 35%."
+    },
+    {
+      "id": "rokid-no-hover",
+      "severity": "warn",
+      "check": "no-hover-dependency",
+      "description": "Avoid hover-only interactions; temple controls are discrete directional/tap events."
+    },
+    {
+      "id": "rokid-no-password",
+      "severity": "fail",
+      "check": "no-password-input",
+      "description": "Handle login in the companion phone app rather than on the portrait HUD."
+    }
+  ],
+  "officialDocs": [
+    {
+      "title": "Clawsses Rokid CXR Display Reference",
+      "url": "https://github.com/dweddepohl/clawsses"
+    }
+  ]
+}

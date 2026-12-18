@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meta Ray-Ban Display — Non-Compliant Demo (Bad)</title>
+  <style>
+    /* Intentional violation #1: bright white background blinds waveguide wearers */
+    html, body {
+      margin: 0;
+      padding: 12px;
+      width: 600px;
+      height: 600px;
+      background: #ffffff;
+      color: #666666;
+      font-family: system-ui, sans-serif;
+      box-sizing: border-box;
+    }
+
+    h1 {
+      font-size: 16px;
+      color: #888888;
+      margin: 0 0 12px;
+    }
+
+    /* Intentional violation #2: :hover-only styles without :focus fallback */
+    .btn {
+      padding: 10px 16px;
+      background: #eeeeee;
+      color: #333333;
+      border: 1px solid #cccccc;
+      cursor: pointer;
+    }
+    .btn:hover {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .card:hover {
+      border-color: #2563eb;
+    }
+
+    .card {
+      border: 1px solid #dddddd;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .banner {
+      display: block;
+      width: 240px;
+      height: auto;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Glass Cue — Sign In (Non-Compliant)</h1>
+
+  <!-- Intentional violation #3: oversized 800x800 natural image (> 600x600 limit) -->
+  <img
+    class="banner"
+    alt="Oversized banner"
+    src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='800'%3E%3Crect width='800' height='800' fill='%23dbeafe'/%3E%3Ctext x='400' y='400' text-anchor='middle' font-size='48' fill='%231e3a8a'%3E800x800 Image%3C/text%3E%3C/svg%3E"
+  />
+
+  <!-- Intentional violation #4: on-glasses password login form -->
+  <div class="card">
+    <label for="pwd">Account Password:</label>
+    <input id="pwd" type="password" placeholder="Enter password on glasses" />
+  </div>
+
+  <!-- Intentional violation #5: negative tabindex makes control unreachable without a mouse -->
+  <button class="btn" tabindex="-1" onclick="alert('Clicked')">Start Teleprompter</button>
+</body>
+</html>

@@ -1,0 +1,105 @@
+{
+  "schemaVersion": "2.0.0",
+  "id": "snap-spectacles",
+  "name": "Snap Spectacles (Snap OS / Lens Studio)",
+  "nameZh": "Snap Spectacles（Snap OS 全彩光波导）",
+  "vendor": "Snap",
+  "region": "us-eu",
+  "lastVerified": "2026-12-17",
+  "summaryEn": "Standalone stereoscopic transparent waveguide AR glasses with hand tracking, world anchors, and TypeScript/JS development in Lens Studio.",
+  "summaryZh": "一体式双目全彩光波导 AR 眼镜，支持手势追踪与空间锚点，通过 Lens Studio（TypeScript/JS）直接推送真机调试。",
+  "category": "binocular-color-ar",
+  "runtimeMode": "native-unity-android",
+  "tier": "v1-full",
+  "display": {
+    "width": 1280,
+    "height": 1280,
+    "orientation": "square",
+    "colorModel": "full-color",
+    "sbsMode": "none",
+    "safeMarginPercent": 6,
+    "notes": "Stereoscopic optical waveguide displays (~46° diagonal FOV). Built in Lens Studio (not Unity) using TypeScript/JS."
+  },
+  "optical": {
+    "waveguide": true,
+    "blendMode": "screen",
+    "blackIsTransparent": true,
+    "fovDiagonalDeg": 46,
+    "colorDepthBits": 8,
+    "maxAplPercent": 45,
+    "minFontArcmin": 20,
+    "opticalConstraints": [
+      "Target 60 FPS strictly: keep meshes low-poly, minimize transparency overdraw, and avoid realtime shadows.",
+      "Pure black (#000000) is transparent on waveguide optics.",
+      "OAuth authentication runs via Spectacles Companion App deep links (Auth Kit)."
+    ],
+    "ambientOpacity": {
+      "darkRoom": 0.95,
+      "office": 0.82,
+      "brightOutdoor": 0.55,
+      "nightStreet": 0.9
+    }
+  },
+  "visualAssetBudgets": {
+    "supports3D": true,
+    "maxSceneTriangles": 60000,
+    "maxSingleAssetTriangles": 15000,
+    "maxDrawCalls": 50,
+    "maxMaterialsPerAsset": 3,
+    "maxBonesPerMesh": 32,
+    "maxTextureDimensionPx": 1024,
+    "requirePowerOfTwoTextures": true,
+    "preferredTextureCompression": ["ASTC", "PNG"],
+    "maxAssetFileSizeKB": 8192,
+    "maxVramBudgetMB": 128,
+    "allowRealtimeShadows": false
+  },
+  "nativeSdk": {
+    "platform": "snap-lens-studio",
+    "sdkName": "Snap Lens Studio + Spectacles Interaction Kit (TypeScript)",
+    "recommendedEngines": ["Snap Lens Studio (TypeScript / JS)"],
+    "graphicsApis": ["Lens Studio Mobile Renderer"],
+    "requiredAbi": [],
+    "requiredUnityPackages": [],
+    "requiredAndroidFeatures": [],
+    "officialSimulator": "Lens Studio Spectacles Preview Panel (Windows / macOS)",
+    "deployCommand": "Lens Studio -> Preview -> Spectacles -> Push Lens over USB-C / Wi-Fi"
+  },
+  "budgets": {
+    "maxBrightPixelRatio": 0.45,
+    "targetFps": 60
+  },
+  "input": {
+    "primary": ["hand-tracking", "touchpad"],
+    "hoverSupported": false,
+    "passwordEntryAllowed": false,
+    "keyMap": {
+      "select": "pinch",
+      "back": "Escape"
+    }
+  },
+  "permissions": {
+    "camera": "allowed",
+    "microphone": "allowed",
+    "webMcpSupported": false,
+    "webXrRequired": false
+  },
+  "auditRules": [
+    {
+      "id": "snap-bright-ratio",
+      "severity": "fail",
+      "check": "bright-pixel-ratio",
+      "description": "Keep waveguide bright pixel area <= 45% with #000000 background."
+    }
+  ],
+  "officialDocs": [
+    {
+      "title": "Snap Spectacles Developer Docs (Auth Kit)",
+      "url": "https://developers.snap.com/spectacles/spectacles-frameworks/auth-kit/getting-started"
+    },
+    {
+      "title": "Lens Studio Documentation",
+      "url": "https://docs.lensstudio.com/develop/frameworks/auth-kit/getting-started"
+    }
+  ]
+}

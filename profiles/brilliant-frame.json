@@ -1,0 +1,106 @@
+{
+  "schemaVersion": "2.0.0",
+  "id": "brilliant-frame",
+  "name": "Brilliant Labs Frame / Halo (Open-Source Lua)",
+  "nameZh": "Brilliant Labs Frame / Halo（开源 Lua 极客眼镜）",
+  "vendor": "Brilliant Labs",
+  "region": "global",
+  "lastVerified": "2026-12-17",
+  "summaryEn": "Open-source hacker smart glasses (640x400 16-color micro-OLED) running an on-device Lua VM driven over BLE via Python, Flutter, or WebBluetooth.",
+  "summaryZh": "全开源极客智能眼镜（640×400 16 色 Micro-OLED），内置 Lua 虚拟机，支持通过蓝牙用 Python / Flutter / WebBluetooth 直接推代码运行。",
+  "category": "monocular-hud",
+  "runtimeMode": "native-ble-firmware",
+  "tier": "v1-full",
+  "display": {
+    "width": 640,
+    "height": 400,
+    "orientation": "landscape",
+    "colorModel": "full-color",
+    "sbsMode": "none",
+    "safeMarginPercent": 5,
+    "notes": "640x400 micro-OLED capable of rendering up to 16 palette colors simultaneously via frame.display Lua API."
+  },
+  "optical": {
+    "waveguide": true,
+    "blendMode": "screen",
+    "blackIsTransparent": true,
+    "fovDiagonalDeg": 20,
+    "colorDepthBits": 4,
+    "maxAplPercent": 35,
+    "minFontArcmin": 22,
+    "opticalConstraints": [
+      "Palette limited to 16 colors at once (4-bit indexed color); quantize bitmaps before sending over BLE.",
+      "High static brightness increases OLED burn-in risk; use frame.display.power_save(true) when idle.",
+      "On-device camera and microphone are directly scriptable via frame.camera and frame.microphone."
+    ],
+    "ambientOpacity": {
+      "darkRoom": 0.95,
+      "office": 0.8,
+      "brightOutdoor": 0.5,
+      "nightStreet": 0.88
+    }
+  },
+  "visualAssetBudgets": {
+    "supports3D": false,
+    "maxSceneTriangles": 0,
+    "maxSingleAssetTriangles": 0,
+    "maxDrawCalls": 8,
+    "maxMaterialsPerAsset": 1,
+    "maxBonesPerMesh": 0,
+    "maxTextureDimensionPx": 400,
+    "requirePowerOfTwoTextures": false,
+    "preferredTextureCompression": ["4-bit-Indexed-Bitmap"],
+    "maxAssetFileSizeKB": 48,
+    "maxVramBudgetMB": 2,
+    "allowRealtimeShadows": false
+  },
+  "nativeSdk": {
+    "platform": "brilliant-lua",
+    "sdkName": "Brilliant SDK (Python / Flutter / WebBluetooth) + On-Device Lua VM",
+    "recommendedEngines": ["Python Host + Lua VM", "Flutter Mobile + Lua VM", "VSCode AR Studio Extension"],
+    "graphicsApis": ["Lua 16-Color Vector/Bitmap Canvas"],
+    "requiredAbi": [],
+    "requiredUnityPackages": [],
+    "requiredAndroidFeatures": ["android.hardware.bluetooth_le"],
+    "officialSimulator": "VSCode AR Studio Extension + Physical Frame over BLE",
+    "deployCommand": "Push Lua scripts over Bluetooth LE via brilliant_sdk"
+  },
+  "budgets": {
+    "maxImageWidthPx": 640,
+    "maxImageHeightPx": 400,
+    "maxBrightPixelRatio": 0.35,
+    "targetFps": 20
+  },
+  "input": {
+    "primary": ["temple-tap"],
+    "hoverSupported": false,
+    "passwordEntryAllowed": false,
+    "keyMap": {
+      "select": "tap"
+    }
+  },
+  "permissions": {
+    "camera": "allowed",
+    "microphone": "allowed",
+    "webMcpSupported": false,
+    "webXrRequired": false
+  },
+  "auditRules": [
+    {
+      "id": "frame-bright-ratio",
+      "severity": "fail",
+      "check": "bright-pixel-ratio",
+      "description": "Keep bright pixels <= 35% to prevent OLED burn-in and conserve BLE battery."
+    }
+  ],
+  "officialDocs": [
+    {
+      "title": "Brilliant Labs Frame Lua API Reference",
+      "url": "https://docs.brilliant.xyz/frame/frame-sdk-lua/"
+    },
+    {
+      "title": "Brilliant Labs Open-Source SDK (GitHub)",
+      "url": "https://github.com/brilliantlabsAR/brilliant_sdk"
+    }
+  ]
+}

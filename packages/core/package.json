@@ -1,0 +1,21 @@
+{
+  "name": "@glasslab/core",
+  "version": "0.2.0",
+  "description": "Zero-bloat native Smart-Glasses & XR hardware spec registry, binary GLB/texture budget linter, Unity Editor validator generator, and llms.txt builder",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "glasslab": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "typescript": "^5.7.3"
+  }
+}

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meta Ray-Ban Display — Compliant Teleprompter HUD (Good)</title>
+  <style>
+    /* Pure #000000 becomes transparent on optical waveguides */
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 600px;
+      height: 600px;
+      background: #000000;
+      color: #ffffff;
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+
+    /* >= 6% optical safe margin (38px on 600x600) */
+    .hud {
+      box-sizing: border-box;
+      width: 600px;
+      height: 600px;
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: #000000;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 18px;
+      font-weight: 600;
+      color: #00f5a0;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border: 2px solid #00f5a0;
+      border-radius: 999px;
+      font-size: 14px;
+    }
+
+    .cue-card {
+      border-left: 4px solid #00f5a0;
+      padding-left: 18px;
+      margin: 16px 0;
+    }
+
+    .cue-step {
+      font-size: 15px;
+      color: #7dd3fc;
+      margin-bottom: 8px;
+    }
+
+    .cue-text {
+      font-size: 28px;
+      line-height: 1.35;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0;
+    }
+
+    .icon-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 14px;
+    }
+
+    .hud-btn {
+      flex: 1;
+      padding: 14px 12px;
+      background: #000000;
+      color: #ffffff;
+      border: 2px solid #475569;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+    }
+
+    /* High-visibility focus ring for touchpad & Neural Band navigation (zero :hover-only rules) */
+    .hud-btn:focus,
+    .hud-btn:focus-visible {
+      border-color: #00f5a0;
+      color: #00f5a0;
+      box-shadow: 0 0 0 3px rgba(0, 245, 160, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <main class="hud">
+    <header class="top-bar">
+      <span>GLASS CUE</span>
+      <!-- Pre-authenticated companion session; no on-glasses password form -->
+      <span class="badge">SYNCED</span>
+    </header>
+
+    <section class="cue-card" aria-live="polite">
+      <div class="cue-step" id="cue-step">SLIDE 1 / 3</div>
+      <p class="cue-text" id="cue-text">Welcome everyone. Today we demo hands-free optical HUDs.</p>
+      <div class="icon-row">
+        <!-- Properly sized 160x40 image (well within 600x600 limit) -->
+        <img
+          alt="Signal wave"
+          width="160"
+          height="40"
+          src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='40'%3E%3Crect width='160' height='40' fill='%23000000'/%3E%3Cpath d='M4 20 L36 20 L48 8 L64 32 L80 12 L96 28 L112 20 L156 20' fill='none' stroke='%2300f5a0' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"
+        />
+      </div>
+    </section>
+
+    <nav class="controls" aria-label="Cue Navigation">
+      <button class="hud-btn" id="btn-prev" type="button">Prev</button>
+      <button class="hud-btn" id="btn-next" type="button">Next</button>
+    </nav>
+  </main>
+
+  <script>
+    const cues = [
+      'Welcome everyone. Today we demo hands-free optical HUDs.',
+      'Pure black stays transparent so outdoor daylight never glares.',
+      'Use Neural Band or Arrow keys to step through cues cleanly.'
+    ];
+    let idx = 0;
+
+    const stepEl = document.getElementById('cue-step');
+    const textEl = document.getElementById('cue-text');
+    const prevBtn = document.getElementById('btn-prev');
+    const nextBtn = document.getElementById('btn-next');
+    const buttons = [prevBtn, nextBtn];
+    let focusIdx = 1;
+
+    function render() {
+      stepEl.textContent = `SLIDE ${idx + 1} / ${cues.length}`;
+      textEl.textContent = cues[idx];
+    }
+
+    function moveCue(delta) {
+      idx = (idx + delta + cues.length) % cues.length;
+      render();
+    }
+
+    prevBtn.addEventListener('click', () => moveCue(-1));
+    nextBtn.addEventListener('click', () => moveCue(1));
+
+    // Mouse-free keyboard / touchpad / Neural Band navigation
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') {
+        focusIdx = (focusIdx + 1) % buttons.length;
+        buttons[focusIdx].focus();
+      } else if (e.key === 'ArrowLeft') {
+        focusIdx = (focusIdx - 1 + buttons.length) % buttons.length;
+        buttons[focusIdx].focus();
+      } else if (e.key === 'Enter') {
+        buttons[focusIdx].click();
+      }
+    });
+
+    // Optional loose-coupling hook for future Platform B bio-signal events
+    window.addEventListener('external-bio-input', (e) => {
+      if (e.detail?.name === 'emg_pinch') moveCue(1);
+    });
+
+    nextBtn.focus();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1254 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GlassLab — AI Smart-Glasses Developer Skills Hub</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --tile: #f5f5f7;
+      --tile-hover: #ececf0;
+      --ink: #1d1d1f;
+      --muted: #6e6e73;
+      --subtle: #86868b;
+      --line: rgba(0, 0, 0, 0.08);
+      --line-strong: rgba(0, 0, 0, 0.14);
+      --blue: #0071e3;
+      --blue-hover: #0077ed;
+      --blue-soft: rgba(0, 113, 227, 0.09);
+      --green: #15803d;
+      --green-soft: #dcfce7;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --red: #b91c1c;
+      --red-soft: #fee2e2;
+      --radius: 18px;
+      --radius-lg: 24px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+    /* Global Nav */
+    .globalnav {
+      position: sticky; top: 0; z-index: 100; height: 52px;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-wrap {
+      max-width: 1120px; height: 100%; margin: 0 auto; padding: 0 22px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .nav-brand {
+      display: flex; align-items: center; gap: 9px;
+      font-size: 15px; font-weight: 700; letter-spacing: -0.02em; cursor: pointer;
+    }
+    .nav-dot {
+      width: 22px; height: 22px; border-radius: 6px;
+      background: var(--ink); color: #fff;
+      display: grid; place-items: center; font-size: 11px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 22px; }
+    .nav-link { font-size: 13px; color: var(--muted); font-weight: 500; }
+    .nav-link:hover { color: var(--ink); text-decoration: none; }
+    .nav-right { display: flex; align-items: center; gap: 8px; }
+    .pill-sm {
+      border: 1px solid var(--line-strong); background: #fff; color: var(--ink);
+      padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 500;
+      cursor: pointer; transition: background 0.15s;
+    }
+    .pill-sm:hover { background: var(--tile); text-decoration: none; }
+
+    /* Hero + Interactive Configurator */
+    .hero { max-width: 1120px; margin: 0 auto; padding: 48px 22px 24px; }
+    .hero-head { text-align: center; max-width: 800px; margin: 0 auto 30px; }
+    .eyebrow {
+      display: inline-block; font-size: 12.5px; font-weight: 600; color: var(--blue);
+      background: var(--blue-soft); padding: 4px 12px; border-radius: 999px; margin-bottom: 12px;
+    }
+    .hero h1 {
+      margin: 0 0 12px;
+      font-size: clamp(30px, 4.4vw, 48px);
+      font-weight: 700; letter-spacing: -0.03em; line-height: 1.1;
+    }
+    .hero-sub {
+      margin: 0 auto; font-size: clamp(15px, 1.7vw, 17.5px);
+      color: var(--muted); max-width: 700px;
+    }
+
+    .config-card {
+      background: var(--tile);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+    }
+    .step-label {
+      font-size: 12px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--muted); margin-bottom: 10px;
+    }
+    .skill-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px; margin-bottom: 20px;
+    }
+    .skill-opt {
+      background: #fff; border: 1.5px solid var(--line-strong);
+      border-radius: 14px; padding: 14px 16px; text-align: left;
+      cursor: pointer; transition: all 0.16s ease;
+    }
+    .skill-opt:hover { border-color: var(--blue); }
+    .skill-opt.active {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px var(--blue-soft);
+    }
+    .skill-opt-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .skill-opt-title { font-size: 14.5px; font-weight: 700; color: var(--ink); }
+    .skill-opt-sub { font-size: 12px; color: var(--muted); line-height: 1.45; }
+
+    /* Dynamic Skill Dossier Panel */
+    .dossier {
+      margin-top: 22px;
+      background: #fff;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    .dossier-header {
+      padding: 22px 26px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, #fbfbfd 0%, #ffffff 100%);
+      display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px;
+    }
+    .dossier-header h2 { margin: 4px 0 6px; font-size: 22px; letter-spacing: -0.02em; }
+    .dossier-header p { margin: 0; font-size: 14px; color: var(--muted); max-width: 740px; }
+    .dossier-tabs {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      padding: 12px 26px; background: var(--tile); border-bottom: 1px solid var(--line);
+    }
+    .dtab {
+      border: 1px solid transparent; background: transparent; color: var(--muted);
+      padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .dtab:hover { color: var(--ink); background: rgba(0,0,0,0.04); }
+    .dtab.active { background: #fff; color: var(--ink); border-color: var(--line-strong); box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+    .dossier-body { padding: 24px 26px; }
+
+    .support-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;
+    }
+    .info-box {
+      background: var(--tile); border: 1px solid var(--line); border-radius: 16px; padding: 18px;
+    }
+    .info-box h4 { margin: 0 0 10px; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .info-list { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink); }
+    .info-list li { margin-bottom: 7px; }
+    .info-list li:last-child { margin-bottom: 0; }
+
+    .doc-links-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px;
+      margin-top: 16px;
+    }
+    .doc-link-card {
+      display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+      background: #fff; border: 1px solid var(--line-strong); border-radius: 14px;
+      padding: 14px 16px; transition: border-color 0.15s, transform 0.15s;
+    }
+    .doc-link-card:hover { border-color: var(--blue); text-decoration: none; transform: translateY(-1px); }
+    .doc-link-title { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+    .doc-link-desc { font-size: 12px; color: var(--muted); }
+
+    /* 3-Stage AI Command Guide */
+    .stage-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px;
+    }
+    .stage-card {
+      background: var(--tile); border: 1px solid var(--line); border-radius: 16px;
+      padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+    }
+    .stage-num {
+      display: inline-block; font-size: 11px; font-weight: 700;
+      padding: 3px 9px; border-radius: 999px; background: var(--blue-soft); color: var(--blue);
+      margin-bottom: 6px;
+    }
+    .stage-card h4 { margin: 0 0 6px; font-size: 15.5px; }
+    .stage-why { font-size: 12.5px; color: var(--muted); margin: 0 0 10px; }
+    .prompt-box {
+      background: #fff; border: 1px solid var(--line-strong); border-radius: 12px;
+      padding: 12px; font-size: 12.5px; color: var(--ink); line-height: 1.55;
+      white-space: pre-wrap;
+    }
+    .stage-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .verify-pill {
+      font-size: 11.5px; color: var(--muted); background: #fff;
+      border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px;
+      max-width: 100%; overflow-x: auto;
+    }
+
+    /* Raw Skill Markdown Reader */
+    .md-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 12px;
+    }
+    pre.skill-raw {
+      background: var(--tile); border: 1px solid var(--line); border-radius: 14px;
+      padding: 18px; font-size: 12.5px; line-height: 1.6; overflow-x: auto;
+      white-space: pre-wrap; max-height: 460px; margin: 0;
+    }
+
+    /* Installer Command Strip */
+    .agent-row {
+      display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 14px; margin-bottom: 16px;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      border: 1px solid var(--line-strong); background: #fff; color: var(--ink);
+      padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 500;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .chip:hover { background: var(--tile-hover); }
+    .chip.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .toggle-wrap {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 13px; font-weight: 500; color: var(--ink); cursor: pointer;
+    }
+    .toggle-wrap input { width: 16px; height: 16px; accent-color: var(--blue); cursor: pointer; }
+    .cmd-box {
+      background: #1d1d1f; color: #f5f5f7; border-radius: 14px;
+      padding: 14px 18px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .cmd-text { font-size: 13.5px; color: #86efac; word-break: break-all; flex: 1; }
+    .cmd-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn-blue {
+      background: var(--blue); color: #fff; border: 0; border-radius: 999px;
+      padding: 8px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-blue:hover { background: var(--blue-hover); }
+    .btn-ghost {
+      background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 500; cursor: pointer;
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.2); }
+    .files-preview {
+      margin-top: 12px; font-size: 12.5px; color: var(--muted);
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    }
+    .file-pill {
+      background: #fff; border: 1px solid var(--line); border-radius: 8px;
+      padding: 3px 9px; font-size: 12px; color: var(--ink);
+    }
+
+    /* Sections */
+    .section { max-width: 1120px; margin: 0 auto; padding: 44px 22px; }
+    .section-head {
+      display: flex; flex-wrap: wrap; align-items: flex-end;
+      justify-content: space-between; gap: 12px; margin-bottom: 20px;
+    }
+    .section-kicker { font-size: 12.5px; font-weight: 600; color: var(--blue); margin-bottom: 3px; }
+    .section-title { margin: 0; font-size: clamp(23px, 2.8vw, 30px); font-weight: 700; letter-spacing: -0.025em; }
+    .section-desc { margin: 5px 0 0; font-size: 14px; color: var(--muted); }
+
+    /* Checker */
+    .checker-box {
+      border: 1.5px dashed var(--line-strong); background: var(--tile);
+      border-radius: var(--radius-lg); padding: 32px 20px; text-align: center;
+      cursor: pointer; transition: all 0.16s;
+    }
+    .checker-box:hover, .checker-box.drag { border-color: var(--blue); background: var(--blue-soft); }
+    .checker-summary {
+      display: none; margin-top: 14px; padding: 14px 18px;
+      border-radius: 14px; background: var(--tile); border: 1px solid var(--line); font-size: 13.5px;
+    }
+    .checker-results {
+      margin-top: 14px; display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px;
+    }
+    .check-card {
+      background: #fff; border: 1px solid var(--line); border-radius: 14px;
+      padding: 14px; font-size: 12.5px;
+    }
+    .check-card.fail { border-color: rgba(185, 28, 28, 0.35); background: #fffafb; }
+    .check-card.warn { border-color: rgba(180, 83, 9, 0.35); background: #fffdf7; }
+
+    /* Table */
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 10px; margin-bottom: 14px;
+    }
+    .search-box {
+      border: 1px solid var(--line-strong); border-radius: 999px;
+      padding: 7px 14px; font-size: 13px; background: #fff; color: var(--ink);
+      min-width: 220px; outline: none;
+    }
+    .search-box:focus { border-color: var(--blue); }
+    .table-wrap {
+      overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: #fff;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left; padding: 12px 14px; background: var(--tile);
+      color: var(--muted); font-size: 11.5px; font-weight: 600;
+      border-bottom: 1px solid var(--line); white-space: nowrap;
+    }
+    td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    tr:last-child td { border-bottom: 0; }
+    tr.row-click { cursor: pointer; }
+    tr.row-click:hover td { background: #fafafa; }
+
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; white-space: nowrap;
+    }
+    .tag-t1 { background: var(--blue-soft); color: var(--blue); }
+    .tag-t2 { background: var(--green-soft); color: var(--green); }
+    .tag-t3 { background: var(--tile); color: var(--muted); }
+    .tag-pass { background: var(--green-soft); color: var(--green); }
+    .tag-warn { background: var(--amber-soft); color: var(--amber); }
+    .tag-fail { background: var(--red-soft); color: var(--red); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(0, 0, 0, 0.45); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #fff; border-radius: var(--radius-lg); max-width: 820px; width: 100%;
+      max-height: 86vh; overflow-y: auto; padding: 26px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.25);
+    }
+
+    footer {
+      max-width: 1120px; margin: 0 auto; padding: 28px 22px 48px;
+      border-top: 1px solid var(--line); font-size: 12.5px; color: var(--subtle);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+    }
+    @media (max-width: 760px) { .nav-links { display: none; } }
+  </style>
+</head>
+<body>
+  <header class="globalnav">
+    <div class="nav-wrap">
+      <div class="nav-brand" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+        <div class="nav-dot">GL</div>
+        <span>GlassLab Skills</span>
+      </div>
+      <nav class="nav-links">
+        <a class="nav-link" href="#installer" data-i18n="nav_install">T1 技能与安装</a>
+        <a class="nav-link" href="#dossier-section" data-i18n="nav_dossier">技能详解与 AI 指挥手册</a>
+        <a class="nav-link" href="#checker" data-i18n="nav_checker">本地资产体检</a>
+        <a class="nav-link" href="#matrix" data-i18n="nav_matrix">14 款设备分级表</a>
+      </nav>
+      <div class="nav-right">
+        <a class="pill-sm" href="./llms.txt" target="_blank">llms.txt</a>
+        <a class="pill-sm" href="./downloads/GlassLabBudgetValidator.cs" download>Unity.cs</a>
+        <button class="pill-sm" id="btn-lang">EN / 中文</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO: INTERACTIVE SKILL SELECTOR + INSTALLER -->
+  <section class="hero" id="installer">
+    <div class="hero-head">
+      <div class="eyebrow" data-i18n="eyebrow">开源智能眼镜 AI 编程技能包 · MIT</div>
+      <h1 data-i18n="hero_title">让你的 AI，直接写出能跑在智能眼镜上的应用。</h1>
+      <p class="hero-sub" data-i18n="hero_sub">
+        点击任意一个 T1 技能，立刻查看它能提供的能力边界、官方 SDK 支持文档、完整技能正文，以及分阶段指挥 AI 完成「开发 → 自检 → 测试」的提示词。
+      </p>
+    </div>
+
+    <div class="config-card">
+      <div class="step-label" data-i18n="step1">1. 选择 T1 深度可执行技能（点击切换下方完整详解与 AI 指挥手册）</div>
+      <div class="skill-grid" id="skill-grid">
+        <button class="skill-opt active" data-skill="even-g2">
+          <div class="skill-opt-top"><span class="skill-opt-title">Even Realities G2</span><span class="tag tag-t1">TS / 模拟器</span></div>
+          <div class="skill-opt-sub" data-i18n="s_even">TypeScript + Vite + 官方桌面模拟器，零硬件成本 5 分钟跑通单色 HUD</div>
+        </button>
+        <button class="skill-opt" data-skill="android-xr">
+          <div class="skill-opt-top"><span class="skill-opt-title">Android XR</span><span class="tag tag-t1">Kotlin / Glimmer</span></div>
+          <div class="skill-opt-sub" data-i18n="s_axr">Kotlin 2.2 + Jetpack Compose Glimmer 光学眼镜与 SceneCore 头显双路线</div>
+        </button>
+        <button class="skill-opt" data-skill="rayneo-x3">
+          <div class="skill-opt-top"><span class="skill-opt-title">雷鸟 RayNeo X3</span><span class="tag tag-t1">Android ARDK</span></div>
+          <div class="skill-opt-sub" data-i18n="s_rayneo">双目镜像容器、TempleAction 镜腿交互、RayNeo 模拟器与 ADB 侧载</div>
+        </button>
+        <button class="skill-opt" data-skill="unity-openxr-glasses">
+          <div class="skill-opt-top"><span class="skill-opt-title">Unity OpenXR 3D</span><span class="tag tag-t1">跨 5 大品牌</span></div>
+          <div class="skill-opt-sub" data-i18n="s_unity">一套 C# 通吃 Quest 3 / PICO 4 Ultra / XREAL / VITURE / Android XR</div>
+        </button>
+      </div>
+
+      <div class="step-label" data-i18n="step2">2. 选择你的 AI 编程工具并生成安装命令</div>
+      <div class="agent-row">
+        <div class="chips" id="agent-chips">
+          <button class="chip active" data-agent="cursor">Cursor</button>
+          <button class="chip" data-agent="claude">Claude Code</button>
+          <button class="chip" data-agent="gemini">Gemini</button>
+          <button class="chip" data-agent="codex">Codex</button>
+          <button class="chip" data-agent="windsurf">Windsurf</button>
+          <button class="chip" data-agent="all" data-i18n="agent_all">全部工具</button>
+        </div>
+        <label class="toggle-wrap">
+          <input type="checkbox" id="chk-template" checked />
+          <span data-i18n="with_tpl">同时拉取最小可编译起步工程 (--with-template)</span>
+        </label>
+      </div>
+
+      <div class="cmd-box">
+        <code class="cmd-text mono" id="install-cmd">pnpm glasslab init --skill even-g2 --agent cursor --with-template</code>
+        <div class="cmd-actions">
+          <button class="btn-blue" id="btn-copy-cmd" data-i18n="btn_copy_cmd">复制安装命令</button>
+          <button class="btn-ghost" id="btn-copy-full-skill" data-i18n="btn_copy_full">直接复制技能全文给 AI</button>
+        </div>
+      </div>
+
+      <div class="files-preview" id="files-preview"></div>
+    </div>
+
+    <!-- DYNAMIC DEEP SKILL DOSSIER -->
+    <div class="dossier" id="dossier-section">
+      <div class="dossier-header">
+        <div>
+          <div class="section-kicker" id="dossier-kicker">T1 深度技能详解 · even-g2</div>
+          <h2 id="dossier-title">Even Realities G2（TypeScript + 官方模拟器）</h2>
+          <p id="dossier-summary"></p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;" id="dossier-badges"></div>
+      </div>
+
+      <div class="dossier-tabs" id="dossier-tabs">
+        <button class="dtab active" data-tab="overview" data-i18n="tab_overview">① 你能获得什么支持 & 官方文档</button>
+        <button class="dtab" data-tab="prompts" data-i18n="tab_prompts">② 如何指挥 AI 开发与测试（3 阶段提示词）</button>
+        <button class="dtab" data-tab="skillmd" data-i18n="tab_skillmd">③ 完整 SKILL.md 技能正文</button>
+        <button class="dtab" data-tab="refs" data-i18n="tab_refs">④ 核验过的 SDK 代码范例（references）</button>
+      </div>
+
+      <div class="dossier-body" id="dossier-body"></div>
+    </div>
+  </section>
+
+  <!-- LOCAL ZERO-UPLOAD ASSET CHECKER -->
+  <section class="section" id="checker">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker" data-i18n="chk_kicker">AI 写完资源后的本地自检 · 零上传</div>
+        <h2 class="section-title" data-i18n="chk_title">1 秒核验 3D 模型或贴图是否超标</h2>
+        <p class="section-desc" data-i18n="chk_desc">支持 .glb / .gltf / .png / .jpg / .ktx2，纯前端内存解析，不上传任何文件。</p>
+      </div>
+      <button class="pill-sm" id="btn-sample-glb" style="padding:8px 16px;" data-i18n="btn_sample">试跑示例模型（45k 面 / 72 骨骼）</button>
+    </div>
+
+    <div class="checker-box" id="dropzone">
+      <input type="file" id="file-input" accept=".glb,.gltf,.png,.jpg,.jpeg,.ktx2" style="display:none;" />
+      <div style="font-size:16.5px;font-weight:700;margin-bottom:4px;" data-i18n="drop_title">拖入 3D 模型或贴图，或点击选择文件</div>
+      <div style="font-size:13px;color:var(--muted);" data-i18n="drop_desc">即时输出 14 款眼镜的 PASS / WARN / FAIL 兼容性报告</div>
+    </div>
+    <div class="checker-summary" id="checker-summary"></div>
+    <div class="checker-results" id="checker-results"></div>
+  </section>
+
+  <!-- COMPACT 14-DEVICE TIERED REFERENCE TABLE -->
+  <section class="section" id="matrix">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker" data-i18n="mat_kicker">硬件红线与支持分级</div>
+        <h2 class="section-title" data-i18n="mat_title">14 款设备规格速查表</h2>
+        <p class="section-desc" data-i18n="mat_desc">T1 提供代码级深度技能与起步工程；T2 为社区扩展规范；T3 仅作规格速查（封闭生态暂不推荐独立开发）。点击任意行查看官方链接。</p>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="chips" id="tier-filters">
+        <button class="chip active" data-filter="all" data-i18n="f_all">全部 (14)</button>
+        <button class="chip" data-filter="t1" data-i18n="f_t1">T1 深度可执行</button>
+        <button class="chip" data-filter="3d" data-i18n="f_3d">支持 3D</button>
+        <button class="chip" data-filter="waveguide" data-i18n="f_wg">光学波导</button>
+      </div>
+      <input class="search-box" id="device-search" placeholder="搜索设备、厂商或 SDK..." />
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-i18n="th_tier">支持分级</th>
+            <th data-i18n="th_device">设备型号</th>
+            <th data-i18n="th_display">显示与光学</th>
+            <th data-i18n="th_3d">3D 建议上限</th>
+            <th data-i18n="th_tex">贴图</th>
+            <th data-i18n="th_sdk">原生 SDK</th>
+          </tr>
+        </thead>
+        <tbody id="device-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <div>GlassLab Open-Source AI Skills for Smart Glasses · MIT License</div>
+    <div>
+      <a href="./llms.txt" target="_blank">llms.txt</a> ·
+      <a href="./data/glasslab-data.json" target="_blank">JSON API</a> ·
+      <a href="./downloads/GlassLabBudgetValidator.cs" download>Unity Validator</a>
+    </div>
+  </footer>
+
+  <!-- MODAL FOR DEVICE DETAILS -->
+  <div class="modal-backdrop" id="modal" onclick="if(event.target===this)closeModal()">
+    <div class="modal-card" id="modal-body"></div>
+  </div>
+
+  <script>
+    const T1_DEVICE_MAP = {
+      'even-g2': 'even-g2',
+      'samsung-android-xr': 'android-xr',
+      'rayneo-x3': 'rayneo-x3',
+      'quest-webxr': 'unity-openxr-glasses',
+      'pico-4-ultra': 'unity-openxr-glasses',
+      'xreal-sbs': 'unity-openxr-glasses',
+      'viture-xr': 'unity-openxr-glasses',
+    };
+    const T2_DEVICES = new Set(['rokid-hud', 'apple-vision-pro', 'snap-spectacles', 'brilliant-frame']);
+
+    // Rich structured handbook data for each T1 skill
+    const SKILL_GUIDE = {
+      'even-g2': {
+        summaryZh: '面向前端/全栈开发者的零门槛轻量化眼镜技能。用 TypeScript + Vite 编写手机端 WebView 逻辑，通过官方 @evenrealities/even_hub_sdk 驱动眼镜 576×288 4-bit 绿单色光学 HUD，并直接在电脑端官方模拟器预览，无需先买真机。',
+        summaryEn: 'Zero-barrier TypeScript + Vite skill for lightweight daily smart glasses. Drives Even G2 576×288 4-bit green HUD via @evenrealities/even_hub_sdk and tests locally in the official desktop simulator with no hardware required.',
+        badges: ['TypeScript + Vite', '576×288 4-bit 绿单色', '官方桌面模拟器', '零真机可跑通'],
+        whatYouGetZh: [
+          '完整 Even App Bridge 生命周期规范：waitForEvenAppBridge、createStartUpPageContainer、textContainerUpgrade、updateImageRawData。',
+          '光学与协议红线硬防错：禁止在眼镜端画 HTML/CSS/3D、强制 textColor 取值 0..4、限定单页唯一 isEventCapture: 1 容器。',
+          '直接可跑的起步工程 templates/even-g2-starter/（含 app.json、手机伴生调试页、桌面兜底预览模式与镜腿/R1 戒指事件）。',
+          '高频踩坑排错表：专门解决“更新文本后文字消失”“麦克风无音频”“自定义菜单被拒”等真实报错。',
+        ],
+        whatYouGetEn: [
+          'Verified Even App Bridge lifecycle: waitForEvenAppBridge, createStartUpPageContainer, textContainerUpgrade, updateImageRawData.',
+          'Hard optical & protocol guardrails: zero HTML/3D on glasses, textColor strictly 0..4, exactly one isEventCapture: 1 container per page.',
+          'Runnable templates/even-g2-starter/ with app.json (edition 202601), phone companion panel, and temple/R1 ring input handling.',
+          'Troubleshooting playbook covering disappearing text on upgrade, silent glasses MIC, and rejected custom menus.',
+        ],
+        prereqZh: [
+          'Node.js 20+（无需 Android Studio / Unity / 真机即可开始）',
+          '官方 CLI 与模拟器：npm install -g @evenrealities/evenhub-cli @evenrealities/evenhub-simulator',
+          '工程内 SDK：npm install @evenrealities/even_hub_sdk@latest',
+        ],
+        prereqEn: [
+          'Node.js 20+ (no Android Studio, Unity, or physical glasses required to start)',
+          'Global tooling: npm install -g @evenrealities/evenhub-cli @evenrealities/evenhub-simulator',
+          'Project SDK: npm install @evenrealities/even_hub_sdk@latest',
+        ],
+        docs: [
+          { title: 'Even Hub 官方快速入门 (Your First App)', desc: 'Vite + TypeScript 初始化、app.json 字段与首次运行指南', url: 'https://hub.evenrealities.com/docs/get-started/quickstart/first-app' },
+          { title: 'Even Hub 官方桌面模拟器文档', desc: '在 Windows/macOS 本地模拟 576×288 绿单色显示与 R1 戒指交互', url: 'https://hub.evenrealities.com/docs/test/simulator' },
+          { title: '@evenrealities/even_hub_sdk (npm)', desc: '官方 SDK API 列表、容器限制与事件枚举完整说明', url: 'https://www.npmjs.com/package/@evenrealities/even_hub_sdk' },
+          { title: 'Even Realities 官方 GitHub', desc: '官方示例仓库与 CLI 发布记录', url: 'https://github.com/even-realities' },
+        ],
+        stages: [
+          {
+            badge: '阶段 1 · 开发生成',
+            titleZh: '指挥 AI 基于模板写出核心应用',
+            titleEn: 'Stage 1 · Build App From Starter',
+            whyZh: '先明确“眼镜端只显示精简信息 + 手机端做配置”，并锁定 SDK 规则，防止 AI 乱写 HTML/CSS。',
+            whyEn: 'Lock the phone-vs-glasses split and verified SDK rules so AI never writes raw DOM for glasses.',
+            promptZh: '请严格阅读已安装的 glasslab-even-g2 技能（含 references/api-patterns.md），基于 even-g2-starter 模板帮我开发一个【番茄钟 + 演讲提词器】应用：\n1. 眼镜端（576×288）：顶部容器显示倒计时与状态，主容器设置 isEventCapture: 1 显示当前提词（每次最多 3 行）；\n2. 交互：镜腿/R1 戒指单击切下一条、上滑上一条、双击暂停/继续计时；\n3. 手机端（index.html）：提供输入框让用户粘贴演讲稿并实时同步到眼镜；\n4. 严格遵守：更新文字只调用 textContainerUpgrade 且复用完全一致的 containerID/containerName，textColor 只用 0..4 或省略。',
+            promptEn: 'Read the installed glasslab-even-g2 skill and references/api-patterns.md. Based on even-g2-starter, build a Pomodoro + Teleprompter app:\n1. Glasses (576x288): header container for timer, body container with isEventCapture: 1 (max 3 lines);\n2. Controls: temple/R1 click = next line, scroll up = prev line, double-click = pause/resume;\n3. Phone WebView (index.html): textarea to paste script and sync live;\n4. Strictly reuse exact containerID/containerName with textContainerUpgrade and keep textColor in 0..4.',
+            verify: 'npm install && npm run build',
+          },
+          {
+            badge: '阶段 2 · 规范自检',
+            titleZh: '指挥 AI 审查光学与容器红线',
+            titleEn: 'Stage 2 · Audit Optical & Container Rules',
+            whyZh: '在进模拟器前，让 AI 对照 SKILL.md 排错表逐项自查，避免白屏或容器 ID 失配。',
+            whyEn: 'Have AI audit container IDs, event capture, and APL limits before launching the simulator.',
+            promptZh: '请对照 glasslab-even-g2/SKILL.md 的红线和排错表检查刚才写的代码：\n1. 检查是否恰好只有一个容器设置了 isEventCapture: 1；\n2. 检查所有 textContainerUpgrade 调用的 containerID 和 containerName 是否与 createStartUpPageContainer 完全一致；\n3. 检查每屏文字是否超过 4 行或导致光学 APL 过高；\n4. 如果使用了自定义图标，运行 pnpm glasslab check-asset <文件路径> --device even-g2 检查尺寸是否 <= 200px。',
+            promptEn: 'Audit our code against glasslab-even-g2/SKILL.md:\n1. Verify exactly one container has isEventCapture: 1;\n2. Verify every textContainerUpgrade matches createStartUpPageContainer containerID/containerName;\n3. Verify text stays <= 4 lines and APL <= 30%;\n4. Run pnpm glasslab check-asset on any bitmap asset (--device even-g2).',
+            verify: 'pnpm glasslab check-asset ./icon.png --device even-g2',
+          },
+          {
+            badge: '阶段 3 · 模拟测试与排错',
+            titleZh: '指挥 AI 跑通官方模拟器并修 Bug',
+            titleEn: 'Stage 3 · Simulator Verification & Debug',
+            whyZh: '直接让 AI 帮你启动 Vite 与官方模拟器，遇到异常把终端报错贴给 AI 对照排错表修复。',
+            whyEn: 'Launch Vite + Even Hub Simulator and let AI fix any bridge or runtime issue using the playbook.',
+            promptZh: '帮我列出在本地启动 Vite 开发服务器和 @evenrealities/evenhub-simulator 的完整命令。如果我在模拟器里点击镜腿没有触发事件，或者文字更新后消失，请按 glasslab-even-g2 的 Troubleshooting Playbook 帮我定位并修复，最后给出 evenhub pack 打包清单检查。',
+            promptEn: 'Give me the exact commands to run Vite and @evenrealities/evenhub-simulator locally. If temple clicks fail or text disappears after upgrade, diagnose and fix using the glasslab-even-g2 Troubleshooting Playbook, then verify evenhub pack readiness.',
+            verify: 'npm run dev  &&  evenhub-simulator',
+          },
+        ],
+      },
+      'android-xr': {
+        summaryZh: '面向 Android / Kotlin 开发者的下一代统一标准技能。严格区分「轻量化光学显示眼镜（Jetpack Compose Glimmer + Projected）」与「沉浸式头显（SceneCore + Compose for XR）」两套完全不同的依赖体系，避免 AI 混用过时 alpha01 或 Material3 手机组件。',
+        summaryEn: 'Next-gen standard Android XR skill separating Optical Display Glasses (Jetpack Compose Glimmer + Projected) from Immersive Headsets (SceneCore + Compose for XR), eliminating Material3 & stale alpha API hallucinations.',
+        badges: ['Kotlin 2.2 + compileSdk 37', 'Glimmer 1.0.0-alpha23', 'Android Studio XR 模拟器', '光学眼镜 + 头显双路线'],
+        whatYouGetZh: [
+          '精准依赖分叉指引：光学眼镜只引 glimmer + projected（绝不误引 SceneCore/ARCore）；沉浸头显才引 scenecore + compose-xr。',
+          '同步 2026 年底最新破坏性变更：Modifier.surface() 已改为纯视觉修饰符，必须显式链式追加 .focusable() / .onIndirectPointerGesture()。',
+          '完整 Projected Manifest 与 Glimmer 起步工程 templates/android-xr-glimmer-starter/（含 XR_PROJECTED 声明、纯黑透视背景、ActionCard 与镜腿滑动）。',
+          '官方 Android Studio XR 模拟器编译、ADB 安装与 Glimmer 排错手册。',
+        ],
+        whatYouGetEn: [
+          'Strict dependency fork: glimmer + projected for display glasses (no SceneCore); scenecore + compose-xr for headsets.',
+          'Up-to-date Dec 2026 breaking changes: Modifier.surface() is visual-only — chain .focusable() and .onIndirectPointerGesture() explicitly.',
+          'Runnable templates/android-xr-glimmer-starter/ with XR_PROJECTED manifest, #000000 optical background, ActionCard, and indirect gestures.',
+          'Android Studio XR Emulator build, ADB deploy, and Glimmer troubleshooting playbook.',
+        ],
+        prereqZh: [
+          'Android Studio（安装 Android XR Emulator 系统镜像）',
+          'Kotlin 2.2+（kotlinc 2.2）与 Android SDK compileSdk = 37',
+          '已配置 Google Maven 仓库与 ADB 调试环境',
+        ],
+        prereqEn: [
+          'Android Studio with Android XR Emulator system image installed',
+          'Kotlin 2.2+ (kotlinc 2.2) and Android SDK compileSdk = 37',
+          'Google Maven repository configured and ADB available',
+        ],
+        docs: [
+          { title: 'Jetpack Compose Glimmer 官方发布说明与 API', desc: '最新 1.0.0-alpha23 依赖版本、组件清单与破坏性变更记录', url: 'https://developer.android.com/jetpack/androidx/releases/xr-glimmer' },
+          { title: 'Android XR 官方开发者主页', desc: '光学眼镜与空间头显双架构总览与设计规范', url: 'https://developer.android.com/develop/xr' },
+          { title: 'Jetpack XR SDK 官方指南', desc: 'SceneCore、ARCore for Jetpack XR 与 Compose for XR 文档', url: 'https://developer.android.com/develop/xr/jetpack-xr-sdk' },
+          { title: 'Android XR Unity 开发文档', desc: '如需在 Android XR 头显做 3D 场景，可切到 Unity OpenXR', url: 'https://developer.android.com/develop/xr/unity' },
+        ],
+        stages: [
+          {
+            badge: '阶段 1 · 开发生成',
+            titleZh: '指挥 AI 生成符合 Glimmer 规范的眼镜应用',
+            titleEn: 'Stage 1 · Generate Glimmer Glasses App',
+            whyZh: '强制 AI 锁死 Glimmer 依赖版本与 XR_PROJECTED 清单，绝不混入 Material3 按钮涟漪和手机弹窗。',
+            whyEn: 'Force verified Glimmer APIs and XR_PROJECTED manifest while blocking Material3 ripples/dialogs.',
+            promptZh: '请先阅读 glasslab-android-xr 技能和 references/api-patterns.md，基于 android-xr-glimmer-starter 帮我写一个投影到光学眼镜的【实时会议议程与倒计时卡片】应用：\n1. 使用 GlimmerTheme + ActionCard + Modifier.onIndirectPointerGesture 实现镜腿前后滑动切换议程、单击标记完成；\n2. 根背景必须是纯黑 #000000（光学透明），禁止使用 Material3 AlertDialog 和点击涟漪；\n3. 确认 AndroidManifest.xml 已声明 android:requiredDisplayCategory="android.hardware.display.category.XR_PROJECTED"；\n4. 禁止引入 SceneCore 或 ARCore 依赖。',
+            promptEn: 'Read glasslab-android-xr and references/api-patterns.md. Using android-xr-glimmer-starter, build a projected meeting agenda & countdown app:\n1. Use GlimmerTheme + ActionCard + Modifier.onIndirectPointerGesture for swipe/tap controls;\n2. Root background #000000, zero Material3 AlertDialog or touch ripples;\n3. Declare android:requiredDisplayCategory="android.hardware.display.category.XR_PROJECTED";\n4. Do NOT import SceneCore or ARCore.',
+            verify: './gradlew assembleDebug',
+          },
+          {
+            badge: '阶段 2 · 规范自检',
+            titleZh: '指挥 AI 核查 Kotlin 2.2 与焦点链条',
+            titleEn: 'Stage 2 · Audit Focus & API Compatibility',
+            whyZh: 'Glimmer 高频报错集中在 Modifier.surface() 旧重载和缺少初始焦点请求，让 AI 提前扫描。',
+            whyEn: 'Catch Modifier.surface() breaking changes and missing initial focus before compiling.',
+            promptZh: '请按 glasslab-android-xr/SKILL.md 审查项目：\n1. 确认没有把 clickable/focusable 参数直接传给 Modifier.surface()；\n2. 确认所有 onIndirectPointerGesture 所在容器都带 focusable() 且页面启动时调用了 FocusRequester.requestFocus()；\n3. 运行 pnpm glasslab check-project . --device samsung-android-xr 输出合规体检报告。',
+            promptEn: 'Audit the project against glasslab-android-xr/SKILL.md:\n1. Ensure Modifier.surface() is visual-only (chain focusable/clickable separately);\n2. Ensure onIndirectPointerGesture containers are focusable and request initial focus;\n3. Run pnpm glasslab check-project . --device samsung-android-xr.',
+            verify: 'pnpm glasslab check-project . --device samsung-android-xr',
+          },
+          {
+            badge: '阶段 3 · 模拟器测试与排错',
+            titleZh: '指挥 AI 在 Android XR 模拟器部署并调试',
+            titleEn: 'Stage 3 · XR Emulator Deploy & Troubleshoot',
+            whyZh: '打通从 Gradle 出包到 ADB 推入 Android XR 模拟器并验证投影显示的最后一步。',
+            whyEn: 'Build APK, push to Android XR Emulator via ADB, and resolve display projection issues.',
+            promptZh: '帮我执行 ./gradlew assembleDebug 并通过 adb install -r 安装到 Android XR 模拟器。如果应用错误地显示在手机屏幕而没有投影到眼镜端，或者编译提示 Kotlin metadata 版本冲突，请对照 glasslab-android-xr 排错表定位并给出修改后的代码。',
+            promptEn: 'Build with ./gradlew assembleDebug and install via adb install -r onto the Android XR Emulator. If the activity opens on phone instead of glasses or fails with Kotlin metadata mismatch, fix it using the glasslab-android-xr troubleshooting playbook.',
+            verify: 'adb install -r app/build/outputs/apk/debug/app-debug.apk',
+          },
+        ],
+      },
+      'rayneo-x3': {
+        summaryZh: '国产消费级全彩一体式 AR 眼镜（雷鸟 X3 Pro / X 系列）专属开发技能。彻底解决普通 Android 开发者与 AI 最容易踩的“双目 1280×480 画面撕裂成两半”“Fragment 嵌套重影”“镜腿触控无效”三大死穴。',
+        summaryEn: 'Dedicated skill for RayNeo X3 Pro / X-Series standalone binocular full-color Android AR glasses. Eliminates split-eye UI bugs, nested Fragment double-vision, and broken temple gestures.',
+        badges: ['Android 12 (minSdk 31)', '1280×480 双目镜像', 'TempleAction 镜腿事件', 'RayNeo 模拟器 + ADB'],
+        whatYouGetZh: [
+          '强制双目镜像架构：所有界面继承 BaseMirrorActivity 并通过 mBindingPair.updateView 同步更新左右眼，杜绝画面被从中撕裂。',
+          '镜腿离散交互模板：完整 Kotlin Flow 订阅 templeActionViewModel.state（SlideForward/Backward/Click/DoubleClick 退出）。',
+          '起步工程 templates/rayneo-x3-starter/（预配 arm64-v8a、纯黑全屏 Theme、22sp 高对比度波导安全布局）。',
+          '明确规避“BaseMirrorActivity 内嵌套 BaseMirrorFragment 导致重影”与“高 APL 发热泛白”等实战坑点。',
+        ],
+        whatYouGetEn: [
+          'Mandatory binocular mirroring: extend BaseMirrorActivity and mutate UI via mBindingPair.updateView so left/right eyes stay synced.',
+          'TempleAction discrete input template (SlideForward, SlideBackward, Click, DoubleClick exit) via Kotlin Coroutines Flow.',
+          'Starter template templates/rayneo-x3-starter/ preconfigured with arm64-v8a, pure-black fullscreen theme, and 22sp high-contrast layout.',
+          'Prevents BaseMirrorFragment nesting double-vision and high-APL waveguide glare/throttling.',
+        ],
+        prereqZh: [
+          'Android Studio + JDK 17 + ADB 命令行工具',
+          '从雷鸟开放平台（open.rayneo.com）下载官方 ARDK .aar 放入 app/libs/',
+          'RayNeo Emulator（Lite / Studio）或 USB 连接雷鸟真机（侧载后出现在 App Lab）',
+        ],
+        prereqEn: [
+          'Android Studio + JDK 17 + ADB CLI',
+          'Download official RayNeo ARDK .aar packages from open.rayneo.com into app/libs/',
+          'RayNeo Emulator (Lite / Studio) or USB-connected RayNeo glasses (sideloaded to App Lab)',
+        ],
+        docs: [
+          { title: '雷鸟开放平台 (RayNeo Open Platform)', desc: '获取官方 Android ARDK .aar、Unity SDK 与 RayNeo Emulator 下载', url: 'https://open.rayneo.com/' },
+          { title: 'RayNeo X-Series Android SDK 官方文档', desc: 'BaseMirrorActivity、MirrorContainerView 与 TempleAction 完整接口说明', url: 'https://rayneo-en.gitbook.io/rayneo-devdoc/x-series/android-sdk' },
+        ],
+        stages: [
+          {
+            badge: '阶段 1 · 开发生成',
+            titleZh: '指挥 AI 写双目同步 HUD 与镜腿控制',
+            titleEn: 'Stage 1 · Build Binocular HUD & Temple Controls',
+            whyZh: '强迫 AI 使用 BaseMirrorActivity + mBindingPair.updateView，而不是普通手机 AppCompatActivity。',
+            whyEn: 'Ensure AI uses BaseMirrorActivity + mBindingPair.updateView instead of vanilla phone Activities.',
+            promptZh: '请阅读 glasslab-rayneo-x3 技能与 references/api-patterns.md，基于 rayneo-x3-starter 帮我写一个【双目实时翻译 / 提词卡片】应用：\n1. Activity 必须继承 BaseMirrorActivity<ActivityMainBinding>，所有 UI 更新必须写在 mBindingPair.updateView { ... } 中；\n2. 布局根背景为 #000000，正文字号 >= 22sp，留足 28dp 光学安全边距；\n3. 监听 templeActionViewModel.state：前后滑动翻页、单击切换中英显示、双击调用 finish() 退出；\n4. build.gradle.kts 强制仅打包 arm64-v8a，minSdk 31。',
+            promptEn: 'Read glasslab-rayneo-x3 and references/api-patterns.md. Using rayneo-x3-starter, build a binocular caption/teleprompter app:\n1. Extend BaseMirrorActivity<ActivityMainBinding> and update UI only inside mBindingPair.updateView { ... };\n2. Root background #000000, body text >= 22sp, 28dp optical safe padding;\n3. Handle templeActionViewModel.state: slide to paginate, click to toggle mode, double-click to finish();\n4. Lock arm64-v8a ABI and minSdk 31.',
+            verify: './gradlew assembleDebug',
+          },
+          {
+            badge: '阶段 2 · 规范自检',
+            titleZh: '指挥 AI 体检双目结构、ABI 与光学功耗',
+            titleEn: 'Stage 2 · Audit Binocular & Optical Rules',
+            whyZh: '打包前确认没有嵌套 MirrorFragment、没有白色底卡、没有漏配 arm64-v8a。',
+            whyEn: 'Catch nested MirrorFragments, bright card fills, and missing arm64-v8a before sideloading.',
+            promptZh: '请对照 glasslab-rayneo-x3/SKILL.md 检查项目：\n1. 确认没有在 BaseMirrorActivity 里嵌套 BaseMirrorFragment；\n2. 确认所有布局文件没有白色/浅灰背景块（保持 APL <= 40%）；\n3. 确认所有触控交互都走 TempleAction 而不是屏幕坐标 OnTouchListener；\n4. 运行 pnpm glasslab check-project . --device rayneo-x3 核验 Manifest 与资源。',
+            promptEn: 'Audit against glasslab-rayneo-x3/SKILL.md:\n1. No nested BaseMirrorFragment inside BaseMirrorActivity;\n2. No light background fills (keep APL <= 40%);\n3. All interactions via TempleAction, zero OnTouchListener assumptions;\n4. Run pnpm glasslab check-project . --device rayneo-x3.',
+            verify: 'pnpm glasslab check-project . --device rayneo-x3',
+          },
+          {
+            badge: '阶段 3 · 模拟器与真机 ADB 测试',
+            titleZh: '指挥 AI 侧载到 RayNeo 模拟器或真机 App Lab',
+            titleEn: 'Stage 3 · Sideload to Emulator / App Lab',
+            whyZh: '通过标准 ADB 命令直接推包到模拟器或真机，出现闪退或重影按排错表快速定位。',
+            whyEn: 'Sideload APK via ADB into RayNeo Emulator or App Lab and resolve launch crashes.',
+            promptZh: '请指导我把构建好的 APK 通过 adb install -r 侧载到 RayNeo Emulator 或雷鸟 X3 真机 App Lab，并给出查看 logcat 崩溃日志的过滤命令。如果出现 UnsatisfiedLinkError 或画面撕裂，请直接按 glasslab-rayneo-x3 排错表帮我修复。',
+            promptEn: 'Guide me through sideloading the debug APK via adb install -r to RayNeo Emulator or X3 App Lab with a filtered logcat command. If UnsatisfiedLinkError or split-screen occurs, fix using the glasslab-rayneo-x3 playbook.',
+            verify: 'adb devices && adb install -r app/build/outputs/apk/debug/app-debug.apk',
+          },
+        ],
+      },
+      'unity-openxr-glasses': {
+        summaryZh: '跨品牌 3D 空间应用的核心技能：用 1 套 Unity OpenXR + XRI + URP Mobile 工程，通过轻量厂商适配清单同时覆盖 Meta Quest 3、PICO 4 Ultra、XREAL One/Air、VITURE Pro/Luma 与 Android XR，彻底告别为每款眼镜重写一遍 Unity 工程。',
+        summaryEn: 'Write-once Unity OpenXR + XRI + URP Mobile skill covering Meta Quest 3, PICO 4 Ultra, XREAL One/Air, VITURE Pro/Luma, and Android XR headsets via lightweight vendor adapters.',
+        badges: ['Unity C# + OpenXR', 'URP 单通道实例化', '覆盖 5 大 3D 设备', '附 Unity 实时校验插件'],
+        whatYouGetZh: [
+          '硬件无关的 95% 核心架构：OpenXR + XRI 输入抽象、URP Mobile 单通道实例化渲染、关闭实时阴影、IL2CPP arm64-v8a 统一配置。',
+          '5 大厂商精准适配清单（references/vendor-adapters.md）：精确到每个品牌的 UPM 包名、透明黑底设置与官方模拟器。',
+          '起步工程 templates/unity-openxr-starter/：含 manifest.json、CrossDeviceGlassesRig.cs（自动设光学透视透明底 + 1.5m 舒适区 UI）。',
+          '自带 Unity 编辑器原生校验插件 Assets/Editor/GlassLabBudgetValidator.cs，一键扫描场景三角面、骨骼、Draw Call 与阴影光源。',
+        ],
+        whatYouGetEn: [
+          '95% hardware-agnostic C# architecture: OpenXR + XRI input abstraction, URP Mobile Single-Pass Instanced, no realtime shadows, IL2CPP arm64-v8a.',
+          'Exact 5-vendor adapter sheet (references/vendor-adapters.md) with verified UPM package IDs and simulator setups.',
+          'Starter template templates/unity-openxr-starter/ with manifest.json and CrossDeviceGlassesRig.cs (optical clear color + 1.5m comfort HUD).',
+          'Includes Assets/Editor/GlassLabBudgetValidator.cs for live in-editor triangle, bone, texture, and shadow audits.',
+        ],
+        prereqZh: [
+          'Unity 2022.3 LTS 或 Unity 6（勾选 Android Build Support + IL2CPP）',
+          '按目标设备在 references/vendor-adapters.md 中添加对应厂商 UPM 插件（Quest / PICO / XREAL / VITURE / Android XR）',
+          '官方编辑器模拟器（Meta XR Simulator / PICO Emulator）或 ADB 真机调试',
+        ],
+        prereqEn: [
+          'Unity 2022.3 LTS or Unity 6 with Android Build Support + IL2CPP',
+          'Add target vendor UPM package from references/vendor-adapters.md',
+          'Meta XR Simulator / PICO Emulator in Unity Play Mode, or USB ADB device',
+        ],
+        docs: [
+          { title: 'Meta Quest Unity 性能与 OpenXR 规范', desc: '面数、Draw Call、Vulkan 单通道与 Foveated Rendering 官方标准', url: 'https://developers.meta.com/horizon/documentation/unity/unity-perf/' },
+          { title: 'PICO 4 Ultra Unity Integration SDK 文档', desc: 'PICO 3.x SDK、64 位 arm64-v8a 强制要求与 PICO Emulator', url: 'https://developer.picoxr.com/document/unity/' },
+          { title: 'XREAL Unity SDK 3.x 官方下载与文档', desc: 'XREAL One / Air 双目 Micro-OLED 3DoF/6DoF 开发指南', url: 'https://developer.xreal.com/download/tryexperimental' },
+          { title: 'VITURE XR Unity SDK (com.viture.xr)', desc: 'URP Mobile_RPAsset 禁用阴影与 XRI + XR Hands 配置', url: 'https://www.viture.com/developer/unity-sdk/unity' },
+        ],
+        stages: [
+          {
+            badge: '阶段 1 · 开发生成',
+            titleZh: '指挥 AI 写一套跨品牌 3D 交互脚本',
+            titleEn: 'Stage 1 · Write Cross-Device OpenXR Gameplay',
+            whyZh: '禁止 AI 硬编码 OVRInput / PXR_Input，强制走 OpenXR + XRI 与 CrossDeviceGlassesRig。',
+            whyEn: 'Prevent hardcoded vendor input calls and enforce unified OpenXR + XRI + optical clear color.',
+            promptZh: '请阅读 glasslab-unity-openxr-glasses 技能与 references/vendor-adapters.md，基于 unity-openxr-starter 为我开发一个同时适配【Quest 3 / PICO 4 Ultra / XREAL】的 3D 空间交互应用（例如空间桌面计时器）：\n1. 挂接 CrossDeviceGlassesRig.cs，AR 光学模式下 Camera Clear Flags 设为纯黑透明 (0,0,0,0)，World-Space UI 放在 1.5m 舒适距离；\n2. 所有交互通过 Unity Input System + XRI InputActionProperty 实现，禁止硬编码 OVRInput 或 PXR_Input；\n3. 严格控制场景 <= 100k 三角面、<= 80 Draw Calls、关闭实时阴影、贴图 <= 1024px。',
+            promptEn: 'Read glasslab-unity-openxr-glasses and references/vendor-adapters.md. Using unity-openxr-starter, build a cross-device 3D spatial app (Quest 3 / PICO 4 Ultra / XREAL):\n1. Attach CrossDeviceGlassesRig.cs (#000000 alpha 0 for AR optics, 1.5m comfort UI distance);\n2. Use Unity Input System + XRI InputActionProperty (zero hardcoded OVRInput/PXR_Input);\n3. Keep scene <= 100k tris, <= 80 draw calls, realtime shadows OFF, textures <= 1024px.',
+            verify: 'Unity → Tools → GlassLab → Validate Scene Budgets',
+          },
+          {
+            badge: '阶段 2 · 资产与场景自检',
+            titleZh: '指挥 AI 用 CLI + Unity 插件双重验收',
+            titleEn: 'Stage 2 · CLI + Unity Editor Budget Audit',
+            whyZh: 'AI 生成或导入的 3D 模型极易面数/骨骼超标，在打包前自动拦住所有掉帧隐患。',
+            whyEn: 'Catch over-budget 3D models, realtime shadows, and wrong ABIs before exporting APKs.',
+            promptZh: '请帮我完成打包前的双层自检：\n1. 对项目内所有 .glb/.png 资产运行 pnpm glasslab check-asset <文件> --device xreal-sbs；\n2. 对整个 Unity 工程运行 pnpm glasslab check-project . --device pico-4-ultra，核对是否启用 IL2CPP 和 arm64-v8a；\n3. 告诉我如何在 Unity 编辑器中打开 Tools → GlassLab → Validate Scene Budgets 并逐项修复所有 FAIL 警告。',
+            promptEn: 'Run our two-layer preflight:\n1. Run pnpm glasslab check-asset on models/textures (--device xreal-sbs);\n2. Run pnpm glasslab check-project . --device pico-4-ultra to verify IL2CPP + arm64-v8a;\n3. Walk me through fixing any FAIL items reported by Tools → GlassLab → Validate Scene Budgets in Unity.',
+            verify: 'pnpm glasslab check-project . --device pico-4-ultra',
+          },
+          {
+            badge: '阶段 3 · 多品牌出包与真机测试',
+            titleZh: '指挥 AI 切换厂商插件出包与排错',
+            titleEn: 'Stage 3 · Multi-Vendor Build & ADB Test',
+            whyZh: '演示如何不改业务代码，仅切换厂商 OpenXR 插件即分别构建 Quest / PICO / XREAL APK。',
+            whyEn: 'Switch vendor OpenXR adapters cleanly without touching gameplay code and deploy via ADB.',
+            promptZh: '请对照 references/vendor-adapters.md，列出我把当前工程分别打包到【PICO 4 Ultra】和【VITURE / XREAL】时需要切换的 UPM 插件和 Player Settings 差异，并给出 adb install -r 真机安装与帧率掉帧排查步骤。',
+            promptEn: 'Using references/vendor-adapters.md, list the exact UPM adapter and Player Settings delta to build this project for both PICO 4 Ultra and XREAL/VITURE, plus adb install -r deploy and frame-drop debugging steps.',
+            verify: 'adb install -r Builds/GlassLabXR.apk',
+          },
+        ],
+      },
+    };
+
+    const I18N = {
+      zh: {
+        nav_install: 'T1 技能与安装', nav_dossier: '技能详解与 AI 指挥手册', nav_checker: '本地资产体检', nav_matrix: '14 款设备分级表',
+        eyebrow: '开源智能眼镜 AI 编程技能包 · MIT',
+        hero_title: '让你的 AI，直接写出能跑在智能眼镜上的应用。',
+        hero_sub: '点击任意一个 T1 技能，立刻查看它能提供的能力边界、官方 SDK 支持文档、完整技能正文，以及分阶段指挥 AI 完成「开发 → 自检 → 测试」的提示词。',
+        step1: '1. 选择 T1 深度可执行技能（点击切换下方完整详解与 AI 指挥手册）',
+        step2: '2. 选择你的 AI 编程工具并生成安装命令',
+        s_even: 'TypeScript + Vite + 官方桌面模拟器，零硬件成本 5 分钟跑通单色 HUD',
+        s_axr: 'Kotlin 2.2 + Jetpack Compose Glimmer 光学眼镜与 SceneCore 头显双路线',
+        s_rayneo: '双目镜像容器、TempleAction 镜腿交互、RayNeo 模拟器与 ADB 侧载',
+        s_unity: '一套 C# 通吃 Quest 3 / PICO 4 Ultra / XREAL / VITURE / Android XR',
+        agent_all: '全部工具', with_tpl: '同时拉取最小可编译起步工程 (--with-template)',
+        btn_copy_cmd: '复制安装命令', btn_copy_full: '直接复制技能全文给 AI',
+        tab_overview: '① 你能获得什么支持 & 官方文档',
+        tab_prompts: '② 如何指挥 AI 开发与测试（3 阶段提示词）',
+        tab_skillmd: '③ 完整 SKILL.md 技能正文',
+        tab_refs: '④ 核验过的 SDK 代码范例（references）',
+        chk_kicker: 'AI 写完资源后的本地自检 · 零上传', chk_title: '1 秒核验 3D 模型或贴图是否超标',
+        chk_desc: '支持 .glb / .gltf / .png / .jpg / .ktx2，纯前端内存解析，不上传任何文件。',
+        btn_sample: '试跑示例模型（45k 面 / 72 骨骼）',
+        drop_title: '拖入 3D 模型或贴图，或点击选择文件', drop_desc: '即时输出 14 款眼镜的 PASS / WARN / FAIL 兼容性报告',
+        mat_kicker: '硬件红线与支持分级', mat_title: '14 款设备规格速查表',
+        mat_desc: 'T1 提供代码级深度技能与起步工程；T2 为社区扩展规范；T3 仅作规格速查（封闭生态暂不推荐独立开发）。点击任意行查看官方链接。',
+        f_all: '全部 (14)', f_t1: 'T1 深度可执行', f_3d: '支持 3D', f_wg: '光学波导',
+        th_tier: '支持分级', th_device: '设备型号', th_display: '显示与光学', th_3d: '3D 建议上限', th_tex: '贴图', th_sdk: '原生 SDK',
+      },
+      en: {
+        nav_install: 'T1 Skills & Install', nav_dossier: 'Skill Guide & AI Prompts', nav_checker: 'Asset Checker', nav_matrix: '14-Device Table',
+        eyebrow: 'Open-Source Smart-Glasses AI Coding Skills · MIT',
+        hero_title: 'Give your AI coding agent verified skills for smart glasses.',
+        hero_sub: 'Click any T1 skill below to inspect exact capabilities, official SDK documentation links, full SKILL.md specs, and 3-stage prompts to direct your AI through build, audit, and testing.',
+        step1: '1. Choose a T1 Executable Skill (updates full guide & AI prompt handbook below)',
+        step2: '2. Choose Your AI Coding Tool & Install Command',
+        s_even: 'TypeScript + Vite + Official Simulator. Zero hardware needed to run in 5 mins.',
+        s_axr: 'Kotlin 2.2 + Jetpack Compose Glimmer for optical glasses & SceneCore headsets.',
+        s_rayneo: 'Binocular mirroring, TempleAction gestures, RayNeo Emulator & ADB sideload.',
+        s_unity: 'Write-once C# OpenXR covering Quest 3, PICO 4 Ultra, XREAL, VITURE & Android XR.',
+        agent_all: 'All Tools', with_tpl: 'Include minimal runnable starter template (--with-template)',
+        btn_copy_cmd: 'Copy Install Command', btn_copy_full: 'Copy Full Skill for AI',
+        tab_overview: '1. What You Get & Official Docs',
+        tab_prompts: '2. How to Direct AI (3-Stage Prompts)',
+        tab_skillmd: '3. Full SKILL.md Document',
+        tab_refs: '4. Verified SDK Code Patterns (references)',
+        chk_kicker: 'Zero-Upload Local Audit', chk_title: 'Check any 3D model or texture in 1 second',
+        chk_desc: 'Supports .glb, .gltf, .png, .jpg, and .ktx2 in local browser memory with zero uploads.',
+        btn_sample: 'Test Sample Prop (45k tris / 72 bones)',
+        drop_title: 'Drop a 3D model or texture here, or click to browse', drop_desc: 'Instant PASS / WARN / FAIL report across all 14 devices',
+        mat_kicker: 'Hardware Budgets & Support Tiers', mat_title: '14-Device Spec Reference Table',
+        mat_desc: 'T1 includes deep code-level skills + starter templates; T2 is community-extended; T3 is spec-only. Click any row for official links.',
+        f_all: 'All (14)', f_t1: 'T1 Executable', f_3d: '3D Capable', f_wg: 'Waveguide',
+        th_tier: 'Tier', th_device: 'Device', th_display: 'Display & Optics', th_3d: '3D Budget', th_tex: 'Max Tex', th_sdk: 'Native SDK',
+      },
+    };
+
+    let lang = 'zh';
+    let selectedSkill = 'even-g2';
+    let selectedAgent = 'cursor';
+    let activeTab = 'overview';
+    let data = { t1Skills: [], profiles: [], showcase: [] };
+    let tableFilter = 'all';
+
+    function getCurrentBundle() {
+      return (data.t1Skills || []).find(s => s.id === selectedSkill);
+    }
+
+    function getFullSkillText() {
+      const b = getCurrentBundle();
+      if (!b) return '';
+      return b.skillMd + (b.references || []).map(r => `\n\n---\n<!-- ${r.name} -->\n\n${r.content}`).join('');
+    }
+
+    function updateInstallerUi() {
+      const withTpl = document.getElementById('chk-template').checked;
+      const cmd = `pnpm glasslab init --skill ${selectedSkill} --agent ${selectedAgent}${withTpl ? ' --with-template' : ''}`;
+      document.getElementById('install-cmd').textContent = cmd;
+
+      const files = [];
+      if (selectedAgent === 'cursor' || selectedAgent === 'all') files.push(`.cursor/rules/glasslab-${selectedSkill}.mdc`);
+      if (selectedAgent === 'claude' || selectedAgent === 'all') files.push(`.claude/skills/glasslab-${selectedSkill}/SKILL.md`);
+      if (selectedAgent === 'gemini' || selectedAgent === 'all') files.push(`.gemini/skills/glasslab-${selectedSkill}/SKILL.md`, 'GEMINI.md');
+      if (selectedAgent === 'codex' || selectedAgent === 'all') files.push('AGENTS.md');
+      if (selectedAgent === 'windsurf' || selectedAgent === 'all') files.push('.windsurfrules');
+      if (withTpl) {
+        const tplMap = {
+          'even-g2': 'even-g2-starter/',
+          'android-xr': 'android-xr-glimmer-starter/',
+          'rayneo-x3': 'rayneo-x3-starter/',
+          'unity-openxr-glasses': 'unity-openxr-starter/ + GlassLabBudgetValidator.cs',
+        };
+        files.push(tplMap[selectedSkill] || 'starter/');
+      }
+      const label = lang === 'zh' ? '执行后将自动写入：' : 'Will create:';
+      document.getElementById('files-preview').innerHTML = `<span>${label}</span>` + files.map(f => `<span class="file-pill mono">${f}</span>`).join('');
+    }
+
+    function renderDossier() {
+      const guide = SKILL_GUIDE[selectedSkill];
+      const bundle = getCurrentBundle();
+      if (!guide) return;
+
+      document.getElementById('dossier-kicker').textContent = `${lang === 'zh' ? '当前选中 T1 深度技能详解' : 'Selected T1 Skill Handbook'} · ${selectedSkill}`;
+      document.getElementById('dossier-title').textContent = bundle ? (lang === 'zh' ? bundle.titleZh : bundle.title) : selectedSkill;
+      document.getElementById('dossier-summary').textContent = lang === 'zh' ? guide.summaryZh : guide.summaryEn;
+      document.getElementById('dossier-badges').innerHTML = guide.badges.map(b => `<span class="tag tag-t1">${b}</span>`).join('');
+
+      const body = document.getElementById('dossier-body');
+
+      if (activeTab === 'overview') {
+        const items = lang === 'zh' ? guide.whatYouGetZh : guide.whatYouGetEn;
+        const prereqs = lang === 'zh' ? guide.prereqZh : guide.prereqEn;
+        body.innerHTML = `
+          <div class="support-grid">
+            <div class="info-box">
+              <h4>${lang === 'zh' ? '装上这个技能，你能获得什么支持？' : 'What This Skill Gives You'}</h4>
+              <ul class="info-list">${items.map(x => `<li>${x}</li>`).join('')}</ul>
+            </div>
+            <div class="info-box">
+              <h4>${lang === 'zh' ? '本地开发与测试前置条件' : 'Local Build & Test Prerequisites'}</h4>
+              <ul class="info-list">${prereqs.map(x => `<li>${x}</li>`).join('')}</ul>
+              <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn-blue" style="padding:7px 14px;font-size:12.5px;" onclick="switchDossierTab('prompts')">${lang === 'zh' ? '查看 3 阶段 AI 指挥提示词 →' : 'Open 3-Stage AI Prompts →'}</button>
+                <button class="pill-sm" onclick="switchDossierTab('skillmd')">${lang === 'zh' ? '阅读完整 SKILL.md' : 'Read Full SKILL.md'}</button>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:20px;">
+            <div class="step-label">${lang === 'zh' ? '官方 SDK、模拟器与支持文档直达' : 'Official SDK, Simulator & Support Documentation'}</div>
+            <div class="doc-links-grid">
+              ${guide.docs.map(d => `
+                <a class="doc-link-card" href="${d.url}" target="_blank" rel="noopener">
+                  <div class="doc-link-title">${d.title} ↗</div>
+                  <div class="doc-link-desc">${d.desc}</div>
+                </a>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (activeTab === 'prompts') {
+        body.innerHTML = `
+          <div style="margin-bottom:14px;font-size:13.5px;color:var(--muted);">
+            ${lang === 'zh'
+              ? '按顺序把下面 3 条提示词发给你的 AI（Cursor / Claude Code / Gemini / Codex），即可从零跑通「需求生成 → 红线自检 → 模拟器/真机测试排错」全流程。'
+              : 'Send these 3 prompts in order to your AI coding agent (Cursor / Claude Code / Gemini / Codex) to complete generation, budget auditing, and simulator/device testing.'}
+          </div>
+          <div class="stage-grid">
+            ${guide.stages.map((st, idx) => `
+              <div class="stage-card">
+                <div>
+                  <span class="stage-num">${st.badge}</span>
+                  <h4>${lang === 'zh' ? st.titleZh : st.titleEn}</h4>
+                  <p class="stage-why">${lang === 'zh' ? st.whyZh : st.whyEn}</p>
+                  <div class="prompt-box" id="stage-prompt-${idx}"></div>
+                </div>
+                <div class="stage-foot">
+                  <span class="verify-pill mono">${st.verify}</span>
+                  <button class="btn-blue" style="padding:6px 14px;font-size:12px;" onclick="copyStagePrompt(${idx}, this)">${lang === 'zh' ? '复制此提示词' : 'Copy Prompt'}</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        guide.stages.forEach((st, idx) => {
+          document.getElementById(`stage-prompt-${idx}`).textContent = lang === 'zh' ? st.promptZh : st.promptEn;
+        });
+      } else if (activeTab === 'skillmd') {
+        const md = bundle?.skillMd || '';
+        body.innerHTML = `
+          <div class="md-toolbar">
+            <span style="font-size:13px;color:var(--muted);" class="mono">skills/${selectedSkill}/SKILL.md (${md.length.toLocaleString()} chars)</span>
+            <div style="display:flex;gap:8px;">
+              <button class="btn-blue" style="padding:7px 14px;font-size:12.5px;" onclick="copyTextRaw(getCurrentBundle().skillMd, this)">${lang === 'zh' ? '复制 SKILL.md' : 'Copy SKILL.md'}</button>
+              <button class="pill-sm" onclick="downloadSkillFile('SKILL.md', getCurrentBundle().skillMd)">${lang === 'zh' ? '下载 .md' : 'Download .md'}</button>
+            </div>
+          </div>
+          <pre class="skill-raw mono" id="raw-md-box"></pre>
+        `;
+        document.getElementById('raw-md-box').textContent = md;
+      } else if (activeTab === 'refs') {
+        const refs = bundle?.references || [];
+        const combined = refs.map(r => `<!-- skills/${selectedSkill}/references/${r.name} -->\n\n${r.content}`).join('\n\n---\n\n');
+        body.innerHTML = `
+          <div class="md-toolbar">
+            <span style="font-size:13px;color:var(--muted);" class="mono">skills/${selectedSkill}/references/${refs.map(r => r.name).join(', ')}</span>
+            <div style="display:flex;gap:8px;">
+              <button class="btn-blue" style="padding:7px 14px;font-size:12.5px;" onclick="copyTextRaw(window.__curRefText, this)">${lang === 'zh' ? '复制代码范例' : 'Copy Code Patterns'}</button>
+              <button class="pill-sm" onclick="downloadSkillFile('${selectedSkill}-references.md', window.__curRefText)">${lang === 'zh' ? '下载 .md' : 'Download .md'}</button>
+            </div>
+          </div>
+          <pre class="skill-raw mono" id="raw-ref-box"></pre>
+        `;
+        window.__curRefText = combined;
+        document.getElementById('raw-ref-box').textContent = combined;
+      }
+    }
+
+    window.switchDossierTab = function(tab) {
+      activeTab = tab;
+      document.querySelectorAll('#dossier-tabs .dtab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      renderDossier();
+    };
+    window.copyStagePrompt = async function(idx, btn) {
+      const st = SKILL_GUIDE[selectedSkill].stages[idx];
+      await navigator.clipboard.writeText(lang === 'zh' ? st.promptZh : st.promptEn);
+      const prev = btn.textContent;
+      btn.textContent = lang === 'zh' ? '已复制 ✓' : 'Copied ✓';
+      setTimeout(() => btn.textContent = prev, 1500);
+    };
+    window.copyTextRaw = async function(text, btn) {
+      await navigator.clipboard.writeText(text || '');
+      const prev = btn.textContent;
+      btn.textContent = lang === 'zh' ? '已复制 ✓' : 'Copied ✓';
+      setTimeout(() => btn.textContent = prev, 1500);
+    };
+    window.downloadSkillFile = function(filename, content) {
+      const blob = new Blob([content || ''], { type: 'text/markdown;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    };
+
+    document.querySelectorAll('#skill-grid .skill-opt').forEach(btn => {
+      btn.onclick = () => {
+        selectedSkill = btn.dataset.skill;
+        document.querySelectorAll('#skill-grid .skill-opt').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        updateInstallerUi();
+        renderDossier();
+      };
+    });
+    document.querySelectorAll('#dossier-tabs .dtab').forEach(btn => {
+      btn.onclick = () => switchDossierTab(btn.dataset.tab);
+    });
+    document.querySelectorAll('#agent-chips .chip').forEach(btn => {
+      btn.onclick = () => {
+        selectedAgent = btn.dataset.agent;
+        document.querySelectorAll('#agent-chips .chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        updateInstallerUi();
+      };
+    });
+    document.getElementById('chk-template').onchange = updateInstallerUi;
+
+    document.getElementById('btn-copy-cmd').onclick = async () => {
+      const text = document.getElementById('install-cmd').textContent;
+      await navigator.clipboard.writeText(text);
+      const btn = document.getElementById('btn-copy-cmd');
+      const prev = btn.textContent;
+      btn.textContent = lang === 'zh' ? '已复制 ✓' : 'Copied ✓';
+      setTimeout(() => btn.textContent = prev, 1500);
+    };
+    document.getElementById('btn-copy-full-skill').onclick = async () => {
+      await navigator.clipboard.writeText(getFullSkillText());
+      const btn = document.getElementById('btn-copy-full-skill');
+      const prev = btn.textContent;
+      btn.textContent = lang === 'zh' ? '已复制全文 ✓' : 'Copied Full Skill ✓';
+      setTimeout(() => btn.textContent = prev, 1500);
+    };
+
+    function renderTable() {
+      const q = (document.getElementById('device-search').value || '').toLowerCase().trim();
+      const rows = data.profiles.filter(p => {
+        if (tableFilter === 't1' && !T1_DEVICE_MAP[p.id]) return false;
+        if (tableFilter === '3d' && !p.visualAssetBudgets.supports3D) return false;
+        if (tableFilter === 'waveguide' && !p.optical.waveguide) return false;
+        if (!q) return true;
+        return p.name.toLowerCase().includes(q) || p.nameZh.toLowerCase().includes(q) || p.vendor.toLowerCase().includes(q) || p.nativeSdk.sdkName.toLowerCase().includes(q);
+      });
+
+      document.getElementById('device-tbody').innerHTML = rows.map(p => {
+        const b = p.visualAssetBudgets;
+        const tierBadge = T1_DEVICE_MAP[p.id]
+          ? `<span class="tag tag-t1">T1 · ${T1_DEVICE_MAP[p.id]}</span>`
+          : T2_DEVICES.has(p.id)
+            ? `<span class="tag tag-t2">${lang === 'zh' ? 'T2 · 社区扩展' : 'T2 · Community'}</span>`
+            : `<span class="tag tag-t3">${lang === 'zh' ? 'T3 · 仅速查' : 'T3 · Spec Only'}</span>`;
+        return `
+          <tr class="row-click" onclick="openDeviceModal('${p.id}')">
+            <td>${tierBadge}</td>
+            <td><strong>${lang === 'zh' ? p.nameZh : p.name}</strong><div style="font-size:11px;color:var(--subtle);">${p.vendor}</div></td>
+            <td><div class="mono">${p.display.width}×${p.display.height}</div><div style="font-size:11px;color:var(--subtle);">${p.optical.waveguide ? 'Waveguide' : 'Micro-OLED/VR'} · APL ≤${p.optical.maxAplPercent}%</div></td>
+            <td>${b.supports3D ? `<span class="mono"><strong>${(b.maxSceneTriangles/1000).toFixed(0)}k</strong> / ${b.maxDrawCalls} DC</span>` : '<span class="tag tag-t3">2D HUD</span>'}</td>
+            <td class="mono">${b.maxTextureDimensionPx}px</td>
+            <td style="max-width:240px;">${p.nativeSdk.sdkName}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    window.openDeviceModal = function(id) {
+      const p = data.profiles.find(x => x.id === id);
+      if (!p) return;
+      const b = p.visualAssetBudgets;
+      const t1 = T1_DEVICE_MAP[p.id];
+      document.getElementById('modal-body').innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+          <div>
+            <div style="font-size:12px;font-weight:600;color:var(--blue);">${p.vendor} · ${p.id} · Verified ${p.lastVerified}</div>
+            <h2 style="margin:4px 0 6px;font-size:24px;">${lang === 'zh' ? p.nameZh : p.name}</h2>
+            <p style="margin:0;color:var(--muted);font-size:14px;">${lang === 'zh' ? p.summaryZh : p.summaryEn}</p>
+          </div>
+          <button class="pill-sm" onclick="closeModal()">✕</button>
+        </div>
+        ${t1 ? `<div style="margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--blue-soft);font-size:13px;"><strong>T1 Skill:</strong> <span class="mono">pnpm glasslab init --skill ${t1} --agent cursor --with-template</span></div>` : ''}
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:16px;">
+          <div style="background:var(--tile);padding:14px;border-radius:14px;font-size:13px;">
+            <strong>Display & Optics</strong>
+            <div style="margin-top:6px;">${p.display.width}×${p.display.height} (${p.display.colorModel})</div>
+            <div>Waveguide: ${p.optical.waveguide} · Max APL: ${p.optical.maxAplPercent}%</div>
+            <div>Camera: ${p.permissions.camera} · Mic: ${p.permissions.microphone}</div>
+          </div>
+          <div style="background:var(--tile);padding:14px;border-radius:14px;font-size:13px;">
+            <strong>Asset Budgets</strong>
+            <div style="margin-top:6px;">3D: ${b.supports3D ? `${b.maxSceneTriangles.toLocaleString()} tris / ${b.maxDrawCalls} DC / ${b.maxBonesPerMesh} bones` : 'No (2D HUD only)'}</div>
+            <div>Max Texture: ${b.maxTextureDimensionPx}px · VRAM: ${b.maxVramBudgetMB} MB</div>
+          </div>
+          <div style="background:var(--tile);padding:14px;border-radius:14px;font-size:13px;">
+            <strong>Official SDK & Docs</strong>
+            <div style="margin-top:6px;">${p.nativeSdk.sdkName}</div>
+            <div style="margin-top:6px;">${p.officialDocs.map(d => `<div><a href="${d.url}" target="_blank" rel="noopener">${d.title} ↗</a></div>`).join('')}</div>
+          </div>
+        </div>
+      `;
+      document.getElementById('modal').classList.add('open');
+    };
+    window.closeModal = function() { document.getElementById('modal').classList.remove('open'); };
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+    document.querySelectorAll('#tier-filters .chip').forEach(btn => {
+      btn.onclick = () => {
+        tableFilter = btn.dataset.filter;
+        document.querySelectorAll('#tier-filters .chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderTable();
+      };
+    });
+    document.getElementById('device-search').oninput = renderTable;
+
+    // Local Binary Asset Checker (zero upload)
+    function isPot(n) { return n > 0 && (n & (n - 1)) === 0; }
+    function parseImageBytes(u8) {
+      const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+      if (u8.length >= 24 && u8[0] === 0x89 && u8[1] === 0x50 && u8[2] === 0x4e && u8[3] === 0x47) {
+        const w = dv.getUint32(16, false), h = dv.getUint32(20, false);
+        return { format: 'png', width: w, height: h, pot: isPot(w) && isPot(h) };
+      }
+      if (u8.length >= 28 && u8[0] === 0xab && u8[1] === 0x4b && u8[2] === 0x54 && u8[3] === 0x58) {
+        const w = dv.getUint32(20, true), h = dv.getUint32(24, true);
+        return { format: 'ktx2', width: w, height: h, pot: isPot(w) && isPot(h) };
+      }
+      if (u8.length >= 4 && u8[0] === 0xff && u8[1] === 0xd8) {
+        let off = 2;
+        while (off + 9 < u8.length) {
+          if (u8[off] !== 0xff) { off++; continue; }
+          const m = u8[off + 1];
+          if (m === 0xc0 || m === 0xc1 || m === 0xc2) {
+            const h = dv.getUint16(off + 5, false), w = dv.getUint16(off + 7, false);
+            return { format: 'jpeg', width: w, height: h, pot: isPot(w) && isPot(h) };
+          }
+          const len = dv.getUint16(off + 2, false);
+          if (len < 2) break;
+          off += 2 + len;
+        }
+      }
+      return { format: 'unknown', width: 0, height: 0, pot: false };
+    }
+
+    function evaluateLocalAsset(meta) {
+      const s = document.getElementById('checker-summary');
+      s.style.display = 'block';
+      s.innerHTML = meta.kind === 'model'
+        ? `<strong>${meta.name}</strong> (${meta.sizeKB} KB) — Triangles: <strong>${meta.tris.toLocaleString()}</strong> · Draw Calls: <strong>${meta.dc}</strong> · Materials: <strong>${meta.mats}</strong> · Max Bones: <strong>${meta.bones}</strong>`
+        : `<strong>${meta.name}</strong> (${meta.sizeKB} KB) — Texture: <strong>${meta.width}×${meta.height}</strong> (${meta.format}) · Power-of-Two: <strong>${meta.pot ? 'Yes' : 'No'}</strong>`;
+
+      document.getElementById('checker-results').innerHTML = data.profiles.map(p => {
+        const b = p.visualAssetBudgets;
+        const issues = [];
+        let status = 'pass';
+        if (meta.kind === 'model') {
+          if (!b.supports3D) { status = 'fail'; issues.push('Device is 2D HUD only (no 3D).'); }
+          else {
+            if (meta.tris > b.maxSingleAssetTriangles) { status = 'fail'; issues.push(`Tris ${meta.tris.toLocaleString()} > ${b.maxSingleAssetTriangles.toLocaleString()}`); }
+            if (meta.bones > b.maxBonesPerMesh) { status = 'fail'; issues.push(`Bones ${meta.bones} > ${b.maxBonesPerMesh}`); }
+            if (meta.dc > b.maxDrawCalls) { status = 'fail'; issues.push(`DrawCalls ${meta.dc} > ${b.maxDrawCalls}`); }
+            if (meta.mats > b.maxMaterialsPerAsset && status !== 'fail') { status = 'warn'; issues.push(`Materials ${meta.mats} > ${b.maxMaterialsPerAsset}`); }
+          }
+        } else {
+          const maxDim = Math.max(meta.width, meta.height);
+          if (maxDim > b.maxTextureDimensionPx) { status = 'fail'; issues.push(`${meta.width}×${meta.height} > ${b.maxTextureDimensionPx}px`); }
+          if (b.requirePowerOfTwoTextures && !meta.pot && status !== 'fail') { status = 'warn'; issues.push('Non-POT texture'); }
+        }
+        if (meta.sizeKB > b.maxAssetFileSizeKB && status !== 'fail') { status = 'warn'; issues.push(`File ${meta.sizeKB}KB > ${b.maxAssetFileSizeKB}KB`); }
+        const badge = status === 'fail' ? '<span class="tag tag-fail">FAIL</span>' : status === 'warn' ? '<span class="tag tag-warn">WARN</span>' : '<span class="tag tag-pass">PASS</span>';
+        return `<div class="check-card ${status}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px;"><strong>${lang === 'zh' ? p.nameZh : p.name}</strong>${badge}</div><div style="color:var(--muted);">${issues.length ? issues.join(' · ') : (lang === 'zh' ? '全部通过' : 'All checks passed')}</div></div>`;
+      }).join('');
+    }
+
+    async function handleFile(file) {
+      const buf = await file.arrayBuffer();
+      const u8 = new Uint8Array(buf);
+      const ext = file.name.split('.').pop().toLowerCase();
+      const sizeKB = Math.round((buf.byteLength / 1024) * 10) / 10;
+      if (ext === 'glb' || ext === 'gltf') {
+        let json;
+        if (ext === 'glb') {
+          const dv = new DataView(buf);
+          const jsonLen = dv.getUint32(12, true);
+          json = JSON.parse(new TextDecoder().decode(u8.slice(20, 20 + jsonLen)));
+        } else {
+          json = JSON.parse(new TextDecoder().decode(u8));
+        }
+        let tris = 0, dc = 0;
+        const accessors = json.accessors || [];
+        for (const m of (json.meshes || [])) {
+          for (const pr of (m.primitives || [])) {
+            dc++;
+            const mode = pr.mode ?? 4;
+            const c = pr.indices !== undefined ? (accessors[pr.indices]?.count || 0) : (accessors[pr.attributes?.POSITION]?.count || 0);
+            if (mode === 4) tris += Math.floor(c / 3);
+            else if (mode === 5 || mode === 6) tris += Math.max(0, c - 2);
+          }
+        }
+        let bones = 0;
+        for (const sk of (json.skins || [])) bones = Math.max(bones, (sk.joints || []).length);
+        evaluateLocalAsset({ kind: 'model', name: file.name, sizeKB, tris, dc, mats: (json.materials || []).length, bones });
+      } else {
+        const img = parseImageBytes(u8);
+        evaluateLocalAsset({ kind: 'texture', name: file.name, sizeKB, ...img });
+      }
+    }
+
+    const dz = document.getElementById('dropzone');
+    const fi = document.getElementById('file-input');
+    dz.onclick = () => fi.click();
+    dz.ondragover = e => { e.preventDefault(); dz.classList.add('drag'); };
+    dz.ondragleave = () => dz.classList.remove('drag');
+    dz.ondrop = e => { e.preventDefault(); dz.classList.remove('drag'); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); };
+    fi.onchange = () => { if (fi.files[0]) handleFile(fi.files[0]); };
+    document.getElementById('btn-sample-glb').onclick = () => {
+      evaluateLocalAsset({ kind: 'model', name: 'sample-character-prop.glb', sizeKB: 4850, tris: 45000, dc: 14, mats: 4, bones: 72 });
+    };
+
+    function applyI18n() {
+      const dict = I18N[lang];
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        if (dict[el.dataset.i18n]) el.textContent = dict[el.dataset.i18n];
+      });
+      updateInstallerUi();
+      renderDossier();
+      renderTable();
+    }
+    document.getElementById('btn-lang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; applyI18n(); };
+
+    async function init() {
+      const res = await fetch('./data/glasslab-data.json');
+      data = await res.json();
+      applyI18n();
+    }
+    init();
+  </script>
+</body>
+</html>

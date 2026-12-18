@@ -1,0 +1,107 @@
+{
+  "schemaVersion": "2.0.0",
+  "id": "inmo-air3",
+  "name": "INMO Air3 (Standalone Android AR)",
+  "nameZh": "影目 INMO Air3（一体式全彩 AR）",
+  "vendor": "INMO",
+  "region": "china-first",
+  "lastVerified": "2026-12-17",
+  "summaryEn": "Wireless standalone full-color Android AR glasses with official Unity SDK and community cross-glasses SDK support.",
+  "summaryZh": "无线一体式全彩阵列光波导 Android AR 眼镜，支持 Unity SDK 及开源跨品牌眼镜 SDK 接入。",
+  "category": "binocular-color-ar",
+  "runtimeMode": "native-unity-android",
+  "tier": "v1-preview",
+  "display": {
+    "width": 1920,
+    "height": 1080,
+    "orientation": "landscape",
+    "colorModel": "full-color",
+    "sbsMode": "none",
+    "safeMarginPercent": 6,
+    "notes": "Full-color optical waveguide running standalone Android OS; supports native Android APKs and Unity spatial apps."
+  },
+  "optical": {
+    "waveguide": true,
+    "blendMode": "screen",
+    "blackIsTransparent": true,
+    "fovDiagonalDeg": 36,
+    "colorDepthBits": 8,
+    "maxAplPercent": 45,
+    "minFontArcmin": 22,
+    "opticalConstraints": [
+      "Optical see-through waveguide: use pure black (#000000) background for transparent HUD/AR overlays.",
+      "Keep thermal load low on wireless standalone wearable SoC: avoid realtime shadows and heavy post-processing."
+    ],
+    "ambientOpacity": {
+      "darkRoom": 0.95,
+      "office": 0.82,
+      "brightOutdoor": 0.55,
+      "nightStreet": 0.9
+    }
+  },
+  "visualAssetBudgets": {
+    "supports3D": true,
+    "maxSceneTriangles": 65000,
+    "maxSingleAssetTriangles": 15000,
+    "maxDrawCalls": 55,
+    "maxMaterialsPerAsset": 3,
+    "maxBonesPerMesh": 32,
+    "maxTextureDimensionPx": 1024,
+    "requirePowerOfTwoTextures": true,
+    "preferredTextureCompression": ["ASTC_6x6", "ETC2"],
+    "maxAssetFileSizeKB": 4096,
+    "maxVramBudgetMB": 128,
+    "allowRealtimeShadows": false
+  },
+  "nativeSdk": {
+    "platform": "android-inmo",
+    "sdkName": "INMO Air3 Unity SDK / Android Native / xg-glass-sdk",
+    "recommendedEngines": ["Unity 2022.3 LTS (URP)", "Android Studio (Kotlin/Java)"],
+    "graphicsApis": ["OpenGLES3", "Vulkan"],
+    "requiredAbi": ["arm64-v8a"],
+    "minAndroidApi": 30,
+    "requiredUnityPackages": [],
+    "requiredAndroidFeatures": ["android.hardware.bluetooth_le"],
+    "officialSimulator": "ADB Physical Device / Community Simulator (xg-glass-sdk)",
+    "deployCommand": "adb install -r build/inmo-app.apk"
+  },
+  "budgets": {
+    "maxBrightPixelRatio": 0.45,
+    "targetFps": 60
+  },
+  "input": {
+    "primary": ["ring", "temple-tap"],
+    "hoverSupported": false,
+    "passwordEntryAllowed": false,
+    "keyMap": {
+      "select": "Enter",
+      "back": "Escape",
+      "next": "ArrowRight",
+      "prev": "ArrowLeft"
+    }
+  },
+  "permissions": {
+    "camera": "allowed",
+    "microphone": "allowed",
+    "webMcpSupported": false,
+    "webXrRequired": false
+  },
+  "auditRules": [
+    {
+      "id": "inmo-bright-ratio",
+      "severity": "fail",
+      "check": "bright-pixel-ratio",
+      "description": "Keep bright pixel ratio <= 45% with #000000 transparent background."
+    }
+  ],
+  "officialDocs": [
+    {
+      "title": "Smart Glasses SDK Developer Guide (INMO Air3)",
+      "url": "https://www.smartglasses.today/developer-guide"
+    },
+    {
+      "title": "HKUST Spark xg-glass-sdk (Cross-Brand Glasses SDK)",
+      "url": "https://github.com/hkust-spark/xg-glass-sdk"
+    }
+  ]
+}

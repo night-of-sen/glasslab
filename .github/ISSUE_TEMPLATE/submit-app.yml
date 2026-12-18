@@ -1,0 +1,44 @@
+name: Submit Smart-Glasses App / 提交智能眼镜作品
+description: Showcase your open-source or native smart-glasses / XR app on GlassLab Showcase (30 seconds, no JSON required).
+title: "[Showcase] "
+labels: ["showcase-submission"]
+body:
+  - type: input
+    id: app_name
+    attributes:
+      label: App / Project Name (项目名称)
+      placeholder: e.g. GlassNav AR
+    validations:
+      required: true
+  - type: input
+    id: repo_url
+    attributes:
+      label: GitHub Repository or Official Link (仓库或官网链接)
+      placeholder: Paste your repository or website link
+    validations:
+      required: true
+  - type: checkboxes
+    id: devices
+    attributes:
+      label: Supported Glasses / Headsets (适配设备)
+      options:
+        - label: Meta Quest 3 / Android XR (quest-webxr)
+        - label: XREAL One / Air (xreal-sbs)
+        - label: VITURE Pro / Luma XR (viture-xr)
+        - label: RayNeo X3 Pro / X-Series (rayneo-x3)
+        - label: Rokid Glasses / AR Lite (rokid-hud)
+        - label: INMO Air3 (inmo-air3)
+        - label: Even Realities G2 (even-g2)
+        - label: Meta Ray-Ban Display (meta-rayban-display)
+  - type: textarea
+    id: tagline
+    attributes:
+      label: Short Description (一句话简介，支持中英文)
+      placeholder: What does your glasses app do? What SDK/engine did you use?
+    validations:
+      required: true
+  - type: input
+    id: demo_url
+    attributes:
+      label: Demo Video / Screenshot Link (演示视频或截图链接，选填)
+      placeholder: Optional demo link

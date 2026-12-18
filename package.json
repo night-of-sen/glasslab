@@ -1,0 +1,22 @@
+{
+  "name": "glasslab-monorepo",
+  "private": true,
+  "version": "0.2.0",
+  "description": "GlassLab — Open-Source Smart-Glasses & XR Hardware Spec Matrix, Native Asset/Project Linter, Unity Validator, AI Skills/llms.txt & Community Showcase Platform",
+  "scripts": {
+    "build": "pnpm -r build",
+    "build:skills": "node packages/core/dist/cli.js build-skills --out skills",
+    "build:web": "node packages/core/dist/cli.js build-web --out apps/web",
+    "fetch:images": "node scripts/fetch-real-images.mjs",
+    "web": "node packages/core/dist/cli.js serve-web --dir apps/web --port 4180",
+    "glasslab": "node packages/core/dist/cli.js",
+    "specs": "node packages/core/dist/cli.js specs",
+    "showcase": "node packages/core/dist/cli.js showcase",
+    "doctor": "node packages/core/dist/cli.js doctor",
+    "export-unity": "node packages/core/dist/cli.js export-unity",
+    "mcp": "node packages/mcp-server/dist/index.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
