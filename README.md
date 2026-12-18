@@ -1,43 +1,52 @@
-# GlassLab — Open-Source Smart Glasses & XR Developer Platform
+# GlassLab — Open-Source Smart-Glasses AI Coding Skills Hub
 
-> **CanIUse + Native Hardware Budget Linter + AI `llms.txt` / MCP + Community App Showcase** for Smart Glasses & XR (Bilingual EN / 中文).
+> **Executable AI Coding Skills (`SKILL.md` + Verified SDK Patterns + Starter Templates) + Universal CLI Installer + 3D/Optical Budget Linter** for building real apps across smart-glasses brands with Cursor, Claude Code, Gemini, Codex, and Windsurf (Bilingual 中文 / EN).
 
-Smart-glasses development is deeply fragmented across Meta Quest / Android XR, XREAL, VITURE, RayNeo (雷鸟), Rokid, INMO (影目), Even Realities G2, and Meta Ray-Ban Display. Each device has drastically different optical limits, 3D polygon/draw-call budgets, camera/mic permissions, and native SDKs.
+Smart-glasses development is fragmented across optical waveguides, micro-OLED AR glasses, and standalone XR headsets—and LLMs frequently hallucinate outdated SDK APIs or break optical/hardware constraints.
 
-**GlassLab** solves this with a single open-source source of truth (`profiles/*.json` + `showcase/apps.json`):
+**GlassLab** solves this with **4 Tier-1 deep executable skills** backed by a single verified source of truth (`profiles/*.json`):
 
-1. **Verified Hardware Capability Matrix (`profiles/`)**: 8 global + China-first smart-glasses profiles separating verified official specs (`lastVerified` + official doc links) from recommended engineering budgets (triangles, draw calls, bones, texture size, APL luminance, FOV, native SDK).
-2. **Zero-Bloat Native Asset & Project Linter (`packages/core`)**: Parse binary `.glb/.gltf` 3D models and `.png/.jpg/.ktx2` textures locally in milliseconds; preflight Unity (`Packages/manifest.json`, `ProjectSettings.asset`) and Android (`AndroidManifest.xml`) projects.
-3. **Unity Editor C# Validator (`unity/Assets/Editor/GlassLabBudgetValidator.cs`)**: Drop into any Unity project for in-editor Scene triangle, bone, shadow-light, and texture audits.
-4. **AI Agent Context (`llms.txt` + `skills/` + `@glasslab/mcp`)**: Give Gemini, Cursor, Claude Code, and Codex accurate 2026 smart-glasses SDK constraints without API hallucinations.
-5. **Bilingual Platform Website & Community Showcase (`apps/web/`)**: Static, zero-server-cost site (Cloudflare Pages / Vercel / GitHub Pages ready) featuring the Device Comparison Matrix, Open-Source App Showcase, and a zero-upload browser-local `.glb`/texture budget checker.
+## Tier-1 Deep Executable Skills (`skills/` + `templates/`)
 
-## Quick Start
+| Skill ID | Target Ecosystem | Included Starter Template | Key Guardrails |
+|---|---|---|---|
+| `even-g2` | **Even Realities G2** (TypeScript + Vite + `@evenrealities/even_hub_sdk`) | `templates/even-g2-starter/` | 576×288 4-bit green HUD, `textColor 0..4`, single `isEventCapture: 1`, official desktop simulator |
+| `android-xr` | **Android XR** (Jetpack Compose Glimmer `1.0.0-alpha23` + Projected + SceneCore) | `templates/android-xr-glimmer-starter/` | Optical glasses vs. headset dependency split, `XR_PROJECTED` manifest, `Modifier.surface()` + `onIndirectPointerGesture` |
+| `rayneo-x3` | **RayNeo X3 / X-Series** (Android ARDK Kotlin) | `templates/rayneo-x3-starter/` | Binocular 1280×480 `BaseMirrorActivity` + `mBindingPair.updateView`, `TempleAction` gestures, `arm64-v8a` |
+| `unity-openxr-glasses` | **Unity OpenXR Cross-Device 3D** (Quest 3 / PICO 4 Ultra / XREAL / VITURE / Android XR) | `templates/unity-openxr-starter/` | Write-once OpenXR + XRI + URP Mobile, 5 vendor adapters, auto-bundled `GlassLabBudgetValidator.cs` |
+
+> Plus lightweight hardware spec cards (`profiles/*.json`) covering **14 global & China-first devices** (including Apple Vision Pro, Rokid, Snap Spectacles, Brilliant Frame, INMO Air3, StarV Air2, and Meta Ray-Ban Display).
+
+## Quick Start (Install T1 Skills into Your AI Coding Tool)
 
 ```bash
 pnpm install
 pnpm build
-pnpm build:web
-pnpm web
+
+# List all T1 executable skills
+pnpm glasslab init --list
+
+# Install a T1 skill + runnable starter template into your own project
+pnpm glasslab init --skill even-g2 --agent cursor --with-template --dir ../my-glasses-app
+
+# Supported --agent targets: cursor | claude | gemini | codex | windsurf | all
 ```
 
-Open `http://localhost:4180` to preview the bilingual GlassLab Platform Website locally.
-
-## CLI Commands
+## Asset & Project Self-Check Commands
 
 ```bash
-pnpm specs                                                                  # Full hardware & 3D budget table
-pnpm showcase                                                               # List community showcase apps
-pnpm glasslab check-asset examples/sample-heavy-prop.glb --device all       # Audit 3D model / texture
-pnpm glasslab check-project <unityOrAndroidDir> --device quest-webxr        # Preflight native project
-pnpm export-unity                                                           # Regenerate Unity Editor validator
-pnpm doctor                                                                 # Inspect local Unity / ADB / Android SDK
+pnpm glasslab check-asset examples/sample-heavy-prop.glb --device all    # Audit .glb/.gltf/.png/.jpg/.ktx2
+pnpm glasslab check-project ./my-unity-or-android-app --device rayneo-x3 # Preflight Manifest/ABI/Unity settings
+pnpm specs                                                               # View all 14 verified device budgets
+pnpm doctor                                                              # Check local ADB / Unity / Android SDK
+pnpm build:web && pnpm web                                               # Preview local Skills Hub on :4180
 ```
 
-## Contributing (30 Seconds, No JSON Needed)
+## Deploy the Skills Hub Website (`apps/web/`)
 
-- **Submit your Smart-Glasses App**: Open a `[Showcase]` GitHub Issue using `.github/ISSUE_TEMPLATE/submit-app.yml`.
-- **Add or Correct a Device Spec**: Open a `[Device Spec]` Issue with an official documentation URL, or submit a PR to `profiles/*.json`.
+`apps/web/` is 100% static (zero backend, zero server cost). On **Cloudflare Pages** / **Vercel** / **GitHub Pages**:
+- **Build command**: *(leave empty)*
+- **Build output directory**: `apps/web`
 
 ## License
 
